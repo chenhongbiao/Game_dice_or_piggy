@@ -49,6 +49,7 @@ const Sfx = (() => {
     pop: () => note(700, 0, 0.06, "sine", 0.06, 1100),
     woof: () => { note(300, 0, 0.09, "sawtooth", 0.09, 190); note(280, 0.14, 0.11, "sawtooth", 0.09, 170); },
     thud: () => note(120, 0, 0.12, "sine", 0.12, 60),
+    fizzle: () => { for (let i = 0; i < 7; i++) note(900 - i * 90 + Math.random() * 120, i * 0.035, 0.05, "sawtooth", 0.025); note(220, 0.05, 0.4, "sine", 0.05, 70); },
     sting: () => { note(523, 0, 0.1, "triangle", 0.08); note(784, 0.1, 0.22, "triangle", 0.08); },
     meow: () => { note(620, 0, 0.16, "triangle", 0.09, 980); note(980, 0.16, 0.34, "triangle", 0.09, 520); },
     purr: () => { for (let i = 0; i < 9; i++) note(70 + (i % 2) * 12, i * 0.06, 0.05, "sawtooth", 0.05); },

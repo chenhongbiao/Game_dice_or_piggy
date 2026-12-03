@@ -54,36 +54,54 @@ const Pets = (() => {
     ["..kk.kk..kk.kk..", "................"],          // tucked up, in the air
   ];
   const HEART = ["......h.h.......", "......hhh.......", ".......h........"];
+  // Sprites are drawn with letters, and each letter is a part of the animal:
+  //   k outline, o coat, s markings, b belly, t tail tip, d ear, c collar,
+  //   w eye, p nose or tongue, h heart.
+  // A "coat" gives those parts their colours, so one drawing makes many animals.
+  const INK = "#2b2940", COMMON = { k: INK, p: "#ff8fa8", h: "#e0523f", w: "#ffffff" };
   const KINDS = {
     cat: {
-      word: "meow", first: 35000, speed: 70,
-      colors: { k: "#2b2940", o: "#f0a04b", w: "#ffffff", p: "#ff8fa8", h: "#e0523f" },
+      word: "meow", first: 35000, speed: 70, wag: 1.6,
+      tails: [[".k...k.........t", ".kk.kk........t."], [".k...k........t.", ".kk.kk........t."]],
       body: [
-        ".k...k.........k",
-        ".kk.kk........k.",
         ".kooook.......k.",
         "kooooook.....k..",
         "kowoowokkkkkkk..",
-        "kooopoooooooook.",
+        "kooopoosoosoook.",
         ".koooooooooooook",
-        "..kkoooooooooook",
-        "...kooooooooook.",
+        "..kkoobbbbbboook",
+        "...kobbbbbbbbok.",
+      ],
+      coats: [
+        { o: "#f0a04b", s: "#d27a25", b: "#ffd9a8", t: INK },                       // ginger tabby
+        { o: "#9c9caa", s: "#6c6c7a", b: "#d9d9e0", t: INK },                       // grey tabby
+        { o: "#4a4860", s: "#4a4860", b: "#4a4860", t: INK, w: "#f8e36a" },         // black, yellow eyes
+        { o: "#fbfbf6", s: "#fbfbf6", b: "#ffffff", t: INK, w: "#8fd0ff" },         // white, blue eyes
+        { o: "#4a4860", s: "#4a4860", b: "#ffffff", t: "#ffffff", w: "#f8e36a" },   // tuxedo
+        { o: "#fbfbf6", s: "#f0a04b", b: "#ffffff", t: "#4a4860", w: "#7ccf6a" },   // calico, green eyes
+        { o: "#f3e2c4", s: "#f3e2c4", b: "#fff6e3", t: "#6b4a3a", w: "#8fd0ff" },   // siamese
       ],
       voice: () => Sfx.play.meow(), happy: () => Sfx.play.purr(),
     },
     dog: {
-      word: "woof", first: 80000, speed: 85,
-      colors: { k: "#2b2940", o: "#c98a4b", d: "#7a4a22", w: "#ffffff", p: "#ff8fa8", h: "#e0523f" },
+      word: "woof", first: 80000, speed: 85, wag: 7,
+      tails: [["...kkkk.......t.", "..kooodk......t."], ["...kkkk........t", "..kooodk.......t"]],
       body: [
-        "...............k",
-        "..kkkk........ko",
-        ".koooddk......ko",
-        "kokooodddk....kk",
-        "koooooddkkkkkkk.",
-        "kkoooooooooooook",
-        ".kpkoooooooooook",
-        "...koooooooooook",
+        ".kokooddk....kk.",
+        "kooooodddkkkkok.",
+        "kkooooccoooooook",
+        ".pkoooccoooooook",
+        "...koobbbbbboook",
+        "...kobbbbbbbbook",
         "...kooooooooook.",
+      ],
+      coats: [
+        { o: "#c98a4b", d: "#7a4a22", b: "#ecd0a6", t: "#7a4a22", c: "#e0523f" },   // brown
+        { o: "#e9bb5c", d: "#c48f2c", b: "#f8e3ad", t: "#c48f2c", c: "#3f7fd0" },   // golden
+        { o: "#4a4860", d: "#2b2940", b: "#c98a4b", t: "#2b2940", c: "#f8c63a" },   // black and tan
+        { o: "#fbfbf6", d: "#4a4860", b: "#ffffff", t: "#4a4860", c: "#e0523f" },   // white with dark ears
+        { o: "#8f95a3", d: "#5d6270", b: "#ffffff", t: "#ffffff", c: "#1f9a8f", w: "#8fd0ff" },   // husky
+        { o: "#a8623a", d: "#fbfbf6", b: "#fbfbf6", t: "#fbfbf6", c: "#3fa66b" },   // red and white
       ],
       voice: () => Sfx.play.woof(), happy: () => Sfx.play.woof(),
     },
@@ -94,9 +112,12 @@ const Pets = (() => {
 
   function draw(p, legs, heart) {
     p.ctx.clearRect(0, 0, W, H);
-    const rows = (heart ? HEART : ["", "", ""]).concat(p.kind.body, LEGS[legs]);
+    // the tail has two positions: the dog wags it fast, the cat flicks it slowly
+    const tail = p.kind.tails[Math.floor(p.t * p.kind.wag * (p.state === "pet" ? 2 : 1)) % 2];
+    const rows = (heart ? HEART : ["", "", ""]).concat(tail, p.kind.body, LEGS[legs]);
+    const colors = { ...COMMON, ...p.coat };
     rows.forEach((row, y) => [...row].forEach((ch, i) => {
-      if (p.kind.colors[ch]) { p.ctx.fillStyle = p.kind.colors[ch]; p.ctx.fillRect(i, y, 1, 1); }
+      if (colors[ch]) { p.ctx.fillStyle = colors[ch]; p.ctx.fillRect(i, y, 1, 1); }
     }));
   }
 
@@ -142,7 +163,9 @@ const Pets = (() => {
 
   // Sometimes one of the players takes the cat for a walk, on a lead.
   const walker = (() => {
-    const cast = [["dan", "#e0523f"], ["penny", "#3f7fd0"], ["sue", "#3fa66b"], ["carl", "#8d8798"], ["bea", "#1f9a8f"]];
+    // the five players, plus passers-by in other colours and borrowed hats
+    const cast = [["dan", "#e0523f"], ["penny", "#3f7fd0"], ["sue", "#3fa66b"], ["carl", "#8d8798"], ["bea", "#1f9a8f"],
+      ["penny", "#b0569c"], ["dan", "#d98a00"], ["carl", "#5a6fd6"], ["sue", "#c2401a"], [null, "#2b2940"], [null, "#7a4a22"]];
     let el = null, ctx = null, who = null;
     function start() {
       if (!el) {
@@ -177,6 +200,7 @@ const Pets = (() => {
     if (!p || p.state !== "away" || document.hidden) return;
     p.dir = Math.random() < 0.5 ? -1 : 1;
     p.x = p.dir < 0 ? window.innerWidth + 10 : -70; p.y = ground();
+    p.coat = p.kind.coats[Math.floor(Math.random() * p.kind.coats.length)];     // a different animal each visit
     p.state = "walk"; p.t = 0; p.el.style.display = "block";
     if (name === "cat") walker.start();
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
@@ -224,5 +248,19 @@ const Pets = (() => {
       for (const name of Object.keys(KINDS)) if (typed === KINDS[name].word) walk(name);
     });
   }
-  return { init, walk };
+  // Every coat of every animal side by side, for checking the drawings.
+  function sheet(scale = 6) {
+    const all = Object.values(KINDS).flatMap((kind) => kind.coats.map((coat) => ({ kind, coat })));
+    const out = document.createElement("canvas");
+    out.width = all.length * (W + 2) * scale; out.height = (H + 2) * scale;
+    const octx = out.getContext("2d"); octx.imageSmoothingEnabled = false;
+    octx.fillStyle = "#fdf8e8"; octx.fillRect(0, 0, out.width, out.height);
+    all.forEach(({ kind, coat }, i) => {
+      const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
+      draw({ ctx: tmp.getContext("2d"), kind, coat, t: 0, state: "walk" }, 0, false);
+      octx.drawImage(tmp, (i * (W + 2) + 1) * scale, scale, W * scale, H * scale);
+    });
+    return out;
+  }
+  return { init, walk, sheet };
 })();

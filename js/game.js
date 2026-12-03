@@ -30,6 +30,7 @@ class Arena {
     this.queue = 0; this.streak = 0; this.shake = 0; this.flash = null;
     this.faces = [5, 3]; this.parts = []; this.pops = []; this.started = false;
     this.run = { side: 0, n: 0, losses: 0 }; this.quip = null;
+    this.heat = 0; this.smoke = 0;
   }
 
   // Small remarks when the player keeps doing the same thing.
@@ -72,7 +73,9 @@ class Arena {
     const pick = { i: this.i, rolled, won: rolled && won, miss, gain };
     this.picks.push(pick); this.coins += gain;
     const x = miss ? 400 : 400 + 200 * this.side;
+    const wasHot = this.streak >= 3;
     if (!rolled) this.streak = 0;                  // a hot streak ends when you walk away or run out of time
+    if (wasHot && !(rolled && won)) { this.smoke = 0.001; Sfx.play.fizzle(); }   // the fire goes out in a puff
     if (rolled) {
       // the faces tell the story: high dice on a win, low dice on a loss
       const face = () => (won ? 4 : 1) + Math.floor(Math.random() * 3);
@@ -125,7 +128,7 @@ class Arena {
   }
 
   frame(dt) {
-    this.t += dt; this.dt = dt;
+    this.t += dt; this.dt = dt; this.clock = (this.clock || 0) + dt;
     const target = this.phase === "done" ? 0 : this.phase === "idle" ? this.hover * 0.35 : this.side;
     this.lean += (target - this.lean) * Math.min(1, 12 * dt);
     this.shake = Math.max(0, this.shake - 4 * dt);
@@ -155,18 +158,16 @@ class Arena {
     if (hl) {
       Sk.ellipse(c, 400 + 200 * hl, 222, 118, 96, { stroke: hl < 0 ? "#e0523f" : "#3f7fd0", w: 4, amp: 2, seed: 40 });
     }
+    // a hot streak sets the dice on fire: the flames stand behind them and grow with every win
+    this.heat = (this.heat || 0) + ((this.streak >= 3 && this.phase !== "done" ? Math.min(1, 0.45 + 0.11 * this.streak) : 0) - (this.heat || 0)) * Math.min(1, 6 * (this.dt || 0));
+    if (this.heat > 0.03) Sk.fire(c, 200, 262, 96, (this.o.track ? 150 : 190) * this.heat, this.clock || 0);
     Sk.dice(c, 200, 215, { rattle: this.phase === "roll" && this.side < 0 ? 1 : 0, faces: this.faces });
+    if (this.smoke) { this.smoke += (this.dt || 0) / 1.1; if (this.smoke < 1) Sk.smoke(c, 200, 190, this.smoke); else this.smoke = 0; }
     Sk.piggy(c, 600, 222, { facing: -1, happy: this.phase === "show" && this.side > 0 ? 1 : 0 });
     Sk.text(c, I18N.t("DICE: {a} or {b}", { a: rules.win, b: String(rules.lose).replace("-", "−") }), 200, 338, { size: 22 });
     Sk.text(c, I18N.t("PIGGY: always {a}", { a: rules.safe }), 600, 338, { size: 22 });
     if (this.o.oddsLabel) Sk.text(c, this.o.oddsLabel, 200, 366, { size: 20, color: "#e0523f" });
     if (this.streak >= 3 && this.phase !== "done") {
-      // pencil flames behind the dice, taller with every win in the streak
-      const h = Math.min(70, 16 + 9 * this.streak);
-      for (const [fx, k] of [[150, 0.8], [200, 1], [250, 0.7]]) {
-        const tip = fx + 8 * Math.sin(this.t * 9 + fx);
-        Sk.path(c, Sk.poly([[fx - 20, 168], [fx - 9, 168 - h * k * 0.5], [tip, 168 - h * k], [fx + 10, 168 - h * k * 0.45], [fx + 20, 168]]), { close: true, fill: "#ffd27a", stroke: "#e8731f", w: 2.5, amp: 2.2, seed: 110 + fx });
-      }
       Sk.text(c, I18N.t("HOT ×{n}!", { n: this.streak }), 200, (this.o.oddsLabel ? 392 : 368) - 3 * Math.sin(this.t * 14), { size: 24, color: "#e8731f", rot: -0.04 });
     }
     Sk.person(c, 400 + 95 * this.lean, 345, { lean: this.lean, mood: this.phase === "show" ? this.mood : 0, hat: "crown", walk: Math.abs(target(this) - this.lean) > 0.1 ? 1 : 0 });

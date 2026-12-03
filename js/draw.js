@@ -52,6 +52,41 @@ const Sk = (() => {
     text(ctx, str, cx, top + h / 2 + 1, { size });
   }
 
+  // A fire of three layered, swaying tongues with a warm glow and rising embers.
+  // (cx, base) is the middle of its foot; w and h are its half-width and height.
+  function fire(ctx, cx, base, w, h, time) {
+    const glow = ctx.createRadialGradient(cx, base - h * 0.35, 4, cx, base - h * 0.35, w * 1.25);
+    glow.addColorStop(0, "rgba(255,186,73,.5)"); glow.addColorStop(1, "rgba(255,186,73,0)");
+    ctx.fillStyle = glow; ctx.fillRect(cx - w * 1.4, base - h * 1.4, w * 2.8, h * 1.8);
+    const tongue = (x, half, tall, phase, fill, stroke) => {
+      const sway = Math.sin(time * 6.5 + phase) * half * 0.45, H = tall * (0.84 + 0.16 * Math.sin(time * 12 + phase * 2.3));
+      const pts = [[x - half, base], [x - half * 1.08, base - H * 0.28], [x - half * 0.62 + sway * 0.25, base - H * 0.6],
+        [x - half * 0.18 + sway * 0.7, base - H * 0.86], [x + sway, base - H], [x + half * 0.3 + sway * 0.6, base - H * 0.72],
+        [x + half * 0.72 + sway * 0.25, base - H * 0.5], [x + half * 1.08, base - H * 0.25], [x + half, base]];
+      path(ctx, pts, { close: true, fill, stroke, w: 2.5, amp: 1.5, seed: 300 + phase * 7 });
+    };
+    for (const [dx, half, tall, phase] of [[-0.58, 0.42, 0.72, 1], [0.6, 0.4, 0.66, 2.4], [0, 0.6, 1, 0]]) tongue(cx + dx * w, half * w, tall * h, phase, "#f4692c", "#c2401a");
+    for (const [dx, half, tall, phase] of [[-0.5, 0.28, 0.5, 3.1], [0.5, 0.26, 0.46, 4.4], [0, 0.42, 0.74, 5.2]]) tongue(cx + dx * w, half * w, tall * h, phase, "#ffa630", null);
+    for (const [dx, half, tall, phase] of [[-0.42, 0.14, 0.3, 6], [0.4, 0.13, 0.27, 7.3], [0, 0.24, 0.48, 8.1]]) tongue(cx + dx * w, half * w, tall * h, phase, "#ffe37a", null);
+    for (let k = 0; k < 8; k++) {                      // embers drift up and fade
+      const u = (time * 0.75 + k * 0.37) % 1;
+      ctx.globalAlpha = 1 - u;
+      ctx.beginPath(); ctx.arc(cx + Math.sin(k * 12.9 + u * 5) * w * 0.75, base - h * 0.55 - u * (h * 0.8 + 34), 2.6 - 1.4 * u, 0, 7);
+      ctx.fillStyle = k % 2 ? "#ffb347" : "#ffe37a"; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Puffs of smoke rising from (cx, y); u runs from 0 to 1 over the puff's life.
+  function smoke(ctx, cx, y, u) {
+    for (let k = 0; k < 5; k++) {
+      const v = Math.min(1, u * (1 + k * 0.18));
+      ctx.globalAlpha = 0.55 * (1 - v);
+      ellipse(ctx, cx + (k - 2) * 26 + 14 * Math.sin(k * 3.1 + v * 3), y - 90 * v - k * 6, 14 + 20 * v, 12 + 16 * v, { fill: "#cfcad6", stroke: "#8d8798", w: 2, amp: 1.5, seed: 330 + k });
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // ---- props ---------------------------------------------------------
   const PIPS = { 1: [4], 2: [0, 6], 3: [0, 4, 6], 4: [0, 1, 5, 6], 5: [0, 1, 4, 5, 6], 6: [0, 1, 2, 3, 5, 6] };
   const SLOT = [[-1, -1], [1, -1], [-1, 0], [1, 0], [0, 0], [-1, 1], [1, 1]];
@@ -155,5 +190,5 @@ const Sk = (() => {
     return ctx;
   }
 
-  return { INK, setClock, path, arc, seg, poly, ellipse, line, text, bubble, die, dice, piggy, coin, person, HATS, fit };
+  return { INK, setClock, path, arc, seg, poly, ellipse, line, text, bubble, fire, smoke, die, dice, piggy, coin, person, HATS, fit };
 })();
