@@ -236,13 +236,16 @@ const Pets = (() => {
 
   function leave(p) {
     p.state = "away"; p.chased = false; p.el.style.display = "none";
-    setTimeout(() => walk(p.name), 60000 + Math.random() * 70000);
+    later(p, 60000 + Math.random() * 70000);
   }
+  // One return visit at a time per pet, however often it was summoned.
+  function later(p, ms) { clearTimeout(p.timer); p.timer = setTimeout(() => walk(p.name), ms); }
 
   // withWalker = true forces a walker for the cat (otherwise it is left to chance).
   function walk(name, withWalker = false, forceRare = false) {
     const p = pets[name];
-    if (!p || p.state !== "away" || document.hidden) return;
+    if (!p || p.state !== "away") return;
+    if (document.hidden) { later(p, 30000); return; }       // nobody is looking: try again in a while
     p.dir = Math.random() < 0.5 ? -1 : 1;
     p.x = p.dir < 0 ? window.innerWidth + 10 : -70; p.y = ground();
     // a different animal each visit; rare coats turn up about one time in twenty
@@ -278,12 +281,13 @@ const Pets = (() => {
         Sfx.play.woof(); Sfx.play.flip(); onPet(name, "fly");
       } else if (grab.moved) { p.state = "fall"; p.vy = 0; onPet(name, "drop"); }
       else if (p.state === "pet") p.kind.happy();
+      else if (p.state !== "walk") { /* in mid-air: nothing to pet */ }
       else { p.state = "pet"; p.t = 0; p.kind.happy(); onPet(name, "pet"); if (p.coat.rare) onPet(name, "lucky"); }
       grab = null; el.style.cursor = "grab";
     };
     el.addEventListener("pointerup", drop);
     el.addEventListener("pointercancel", drop);
-    setTimeout(() => walk(name), p.kind.first + Math.random() * 30000);
+    later(p, p.kind.first + Math.random() * 30000);
   }
 
   // petted(name, how): name is "cat", "dog" or "both"; how is "pet" or "drop"
@@ -291,9 +295,12 @@ const Pets = (() => {
     onPet = petted;
     make("cat"); make("dog");
     // a click on the walker says hello, and goes no further
+    let swallow = false;
     document.addEventListener("pointerdown", (e) => {
-      if (walker.hit(e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); walker.poke(); }
+      swallow = walker.hit(e.clientX, e.clientY);
+      if (swallow) { e.preventDefault(); e.stopPropagation(); walker.poke(); }
     }, true);
+    document.addEventListener("click", (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
     document.addEventListener("keydown", (e) => {
       if (e.key.length !== 1) return;
       typed = (typed + e.key.toLowerCase()).slice(-4);

@@ -10,12 +10,24 @@ class Arena {
     this.canvas = canvas;
     this.ctx = Sk.fit(canvas, Arena.W, Arena.H);
     this.hover = 0; this.held = 0;
-    canvas.addEventListener("pointermove", (e) => { this.hover = this.sideAt(e); if (this.held) this.held = this.hover; });
-    canvas.addEventListener("pointerleave", () => { this.hover = 0; this.held = 0; });
+    this.touch = null;              // a finger that has landed but is not yet known to be a tap, a hold or a scroll
+    canvas.addEventListener("pointermove", (e) => {
+      this.hover = this.sideAt(e);
+      if (e.pointerType === "mouse" && e.buttons === 0) this.held = 0;      // the button was let go somewhere else
+      if (this.held) this.held = this.hover;
+    });
+    canvas.addEventListener("pointerleave", () => { this.hover = 0; this.held = 0; this.touch = null; });
     // Keep a finger or the mouse button down to keep choosing that side.
-    for (const ev of ["pointerup", "pointercancel"]) canvas.addEventListener(ev, () => { this.held = 0; });
+    canvas.addEventListener("pointerup", () => {
+      if (this.touch) { const side = this.touch.side; this.touch = null; this.input(side); }     // a tap
+      this.held = 0;
+    });
+    canvas.addEventListener("pointercancel", () => { this.held = 0; this.touch = null; });       // the touch became a scroll: no pick
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());       // a long press is not a right click here
-    canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); this.held = this.sideAt(e); this.input(this.held); });
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") { this.touch = { side: this.sideAt(e), t: 0 }; return; }    // wait and see (frame() decides)
+      e.preventDefault(); this.held = this.sideAt(e); this.input(this.held);
+    });
     this.reset(opts);
   }
 
@@ -60,6 +72,10 @@ class Arena {
     if (this.phase === "check") { this.phase = "idle"; this.t = 0; return; }
     if (this.phase === "done") return;
     if (this.phase !== "idle") { this.queue = side; return; }
+    if (!this.started) {            // first pick: make sure the whole scene is on screen
+      const r = this.canvas.getBoundingClientRect();
+      if (r.top < 60 || r.bottom > window.innerHeight) this.canvas.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
     this.started = true;
     if (this.quip && this.quip.t > 0.8) this.quip = null;       // a remark belongs to the pick it was about
     this.side = side; this.phase = "roll"; this.t = 0; this.mood = 0;
@@ -129,6 +145,8 @@ class Arena {
 
   frame(dt) {
     this.t += dt; this.dt = dt; this.clock = (this.clock || 0) + dt;
+    // a finger that has rested for a moment without scrolling is a hold
+    if (this.touch) { this.touch.t += dt; if (this.touch.t > 0.18) { this.held = this.touch.side; this.touch = null; this.input(this.held); } }
     const target = this.phase === "done" ? 0 : this.phase === "idle" ? this.hover * 0.35 : this.side;
     this.lean += (target - this.lean) * Math.min(1, 12 * dt);
     this.shake = Math.max(0, this.shake - 4 * dt);

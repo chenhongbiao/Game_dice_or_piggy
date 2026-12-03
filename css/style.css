@@ -168,11 +168,11 @@ canvas.stage.poke { cursor: pointer; }
 #trophyHint { min-height: 1.5em; }
 pre { font: inherit; font-size: 18px; padding: 10px 14px; border: 2.5px dashed var(--ink); border-radius: 12px; background: #fff; overflow-x: auto; user-select: all; }
 
-/* Parked far below the window and invisible until a trophy is won. */
+/* Parked above the window and invisible until a trophy is won; it drops in over the header. */
 #toast {
-  position: fixed; left: 50%; top: 96px; z-index: 9; transform: translate(-50%, calc(-100% - 120px));
+  position: fixed; left: 50%; top: 5px; z-index: 9; transform: translate(-50%, calc(-100% - 30px)); max-width: 92vw;
   visibility: hidden;
-  padding: 10px 22px; font-size: 24px; white-space: nowrap;
+  padding: 7px 22px; font-size: 24px; text-align: center;
   border: 3px solid var(--ink); border-radius: 14px; background: var(--gold); box-shadow: 4px 5px 0 var(--ink);
   transition: transform .35s cubic-bezier(.2, 1.4, .4, 1), visibility 0s .35s;
 }

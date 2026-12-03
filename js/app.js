@@ -51,7 +51,8 @@
     share: ["📣", "Show-off", "shared a result", "Tell someone how it went."],
     polyglot: ["🗣️", "Polyglot", "switched language", "Sprechen Sie Würfel? 会说骰子吗?"],
   };
-  const got = new Set(Store.json("dp-trophies", []).filter((id) => id in TROPHIES));
+  const saved = Store.json("dp-trophies", []);       // may be anything if the stored value was damaged
+  const got = new Set((Array.isArray(saved) ? saved : []).filter((id) => typeof id === "string" && id in TROPHIES));
   // Trophies won at the same moment are announced one after another.
   const toasts = [];
   let toasting = false;
@@ -103,8 +104,8 @@
   const dots = $("#dots");
   pages.forEach((p, i) => {
     const b = document.createElement("button");
-    b.textContent = i === 0 ? "★" : i; b.title = p.dataset.title;
-    b.setAttribute("aria-label", p.dataset.title);
+    b.textContent = i === 0 ? "★" : i; b.title = t(p.dataset.title);
+    b.setAttribute("aria-label", t(p.dataset.title));
     b.addEventListener("click", () => go(i));
     dots.appendChild(b);
   });
@@ -129,7 +130,8 @@
   document.addEventListener("keydown", (e) => {
     Sfx.unlock();
     if (pages[0].classList.contains("on")) {
-      codeAt = e.key === CODE[codeAt] ? codeAt + 1 : e.key === CODE[0] ? 1 : 0;
+      // a third "up" in a row still counts as the first two
+      codeAt = e.key === CODE[codeAt] ? codeAt + 1 : e.key === "ArrowUp" ? Math.min(codeAt === 2 ? 2 : 1, 2) : 0;
       if (codeAt === CODE.length) { codeAt = 0; Fx.confetti(260); Sfx.play.cheer(); award("konami"); }
     }
     const a = Arena.current;
@@ -139,6 +141,10 @@
     if (e.key === "ArrowRight") { e.preventDefault(); a.input(1); }
   });
   document.addEventListener("pointerdown", () => Sfx.unlock());
+  // Letting go of an arrow key ends the repeat at once: nothing stays queued.
+  document.addEventListener("keyup", (e) => {
+    if (Arena.current && (e.key === "ArrowLeft" || e.key === "ArrowRight")) Arena.current.queue = 0;
+  });
 
   const mute = $("#mute");
   mute.classList.toggle("off", Sfx.isMuted());
@@ -348,7 +354,7 @@
         } else if (!s.caught && p === 0.4 && s.since >= 10 && now > 0.3 && now < 0.5) {
           s.caught = true; bea(["Decent. I'll keep rolling.", "Not hot, not cold.", "Meh. It pays."]);
         } else if (s.i === N / 2) {
-          bea(["Halfway. {n} coins so far.", "Pick {half}. {n} coins and counting."], true, { n: s.coins, half: N / 2 });
+          bea(["Halfway. {coins} so far.", "Pick {half}. {coins} and counting."], true, { coins: coins(s.coins), half: N / 2 });
         } else if (s.wins === 6) {
           bea(["Six in a row!", "I could get used to this.", "Don't touch anything."]);
         } else if (s.losses === 3) {
@@ -446,6 +452,7 @@
         const pc = $("canvas", card), pctx = Sk.fit(pc, 120, 120);
         onFrame(pc, () => { pctx.clearRect(0, 0, 120, 120); Sk.person(pctx, 60, 116, { color: S[k].color, hat: Sk.HATS[k], scale: 0.6, mood: bet === k ? 1 : 0, seed: 50 + i }); });
         card.addEventListener("click", () => {
+          if (race && !race.done) return;          // no changing your bet while they are running
           bet = k; $$(".card", cards).forEach((c) => c.classList.toggle("on", c === card)); $("#race").disabled = false; Sfx.play.tap();
           shout(k, THANKS[k]);
         });
@@ -569,7 +576,10 @@
         const daily = kind === "daily" || (kind === "same" && lastDaily);
         lastDaily = daily;
         const rivals = Object.fromEntries(KEYS.map((k) => [k, Engine.simulate(world, k, rules)]));
-        const run = { world, rules, day, daily, replay: kind === "same", ranked: kind === "daily" && !playedToday() };
+        const seen = kind === "daily" && playedToday();
+        const run = { world, rules, day, daily, replay: kind === "same" || seen, ranked: kind === "daily" && !seen };
+        // The one ranked try is used up the moment it starts, so reloading does not give a second look.
+        if (run.ranked) { Store.set(dayKey(day), "started"); labelDaily(); }
         const opts = { world, rules, rivals, track: true, timer: $("#clock").checked ? 3 : 0, onDone: (r) => finish(r, run, rivals) };
         if (a) a.reset(opts); else { a = arenas[6] = new Arena($("#a6"), opts); onFrame(a.canvas, (dt) => a.frame(dt)); }
         Arena.current = a;
@@ -595,6 +605,7 @@
           const px = 62 + (i % 10) * 52, py = 356 + Math.floor(i / 10) * 48;
           if (q.miss) Sk.line(c, px - 10, py, px + 10, py, { stroke: "#9a94a6", w: 5 });
           else if (!q.rolled) Sk.ellipse(c, px, py, 12, 12, { fill: "#ffc9d6", w: 3 });
+          else if (run.daily) Sk.die(c, px, py, 24, 0.2, 5, i);          // today's world: show the choice, not the outcome
           else if (q.won) Sk.coin(c, px, py, 15);
           else { Sk.line(c, px - 11, py - 11, px + 11, py + 11, { stroke: "#d9412f", w: 6 }); Sk.line(c, px - 11, py + 11, px + 11, py - 11, { stroke: "#d9412f", w: 6 }); }
         });
@@ -607,7 +618,7 @@
       function finish(r, run, rivals) {
         const rows = a.standings(), place = rows.findIndex((v) => v.key === "you") + 1;
         // a replay of a world you have already seen does not count towards your best
-        const prev = Store.get(KEY), isBest = !run.replay && (prev === null || r.coins > Number(prev));
+        const prev = Store.get(KEY), isBest = !run.replay && (prev === null || !Number.isFinite(Number(prev)) || r.coins > Number(prev));
         if (isBest) Store.set(KEY, String(r.coins));
         if (place === 1) { Sfx.play.cheer(); Fx.confetti(); } else if (place === rows.length) Sfx.play.boo(); else Sfx.play.coin();
         const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th"][place - 1];
@@ -641,9 +652,11 @@
           $("#postMsg").textContent = ok ? t("Posted!") : t("Could not reach the ranking. Try again later.");
           if (ok) { $("#nick").disabled = true; award("daily"); showBoard(); $("#board").scrollIntoView({ block: "center" }); } else $("#post").disabled = false;
         });
-        // A spoiler-free summary to paste anywhere: one symbol per pick.
+        if (post) $("#nick").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#post").click(); });
+        // A summary to paste anywhere: one symbol per pick. Today's world is the
+        // same for everyone, so there it shows only what you chose, never what won.
         $("#share").addEventListener("click", async () => {
-          const marks = r.picks.map((q) => (q.miss ? "⏰" : q.rolled ? (q.won ? "🟡" : "❌") : "🐷"));
+          const marks = r.picks.map((q) => (q.miss ? "⏰" : !q.rolled ? "🐷" : run.daily ? "🎲" : q.won ? "🟡" : "❌"));
           const grid = [0, 10, 20, 30].map((k) => marks.slice(k, k + 10).join("")).join("\n");
           const text = `DICE or PIGGY? ${run.daily ? run.day : t("Random world")}\n${coins(r.coins)} · ${place}/${rows.length}\n${grid}\n${SITE}`;
           const copied = await copyText(text);
