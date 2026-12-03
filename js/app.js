@@ -34,6 +34,9 @@
     zoo: ["🏃", "Classic", "saw the dog chase the cat", "Two pets at once."],
     fly: ["🦸", "Superdog", "let go of the dog in mid-air", "Dogs don't fall."],
     konami: ["🕹️", "Old school", "entered the classic code", "↑ ↑ ↓ ↓ ← → ← → on the start page."],
+    lucky: ["🍀", "Lucky cat", "petted a rare cat", "Not every cat is the same. Some are rare."],
+    kite: ["🪁", "Walkies gone wrong", "lifted the cat and its walker came too", "Pick up a cat that is on a lead."],
+    flip: ["🔄", "Or what?", "turned the title around", "The smallest word in the title."],
     mind: ["🔮", "Mind reader", "guessed the hidden odds", "Chapter 2: read the dice."],
     hot: ["🔥", "On fire", "won 5 rolls in a row", "Keep winning."],
     chaos: ["🌪️", "Chaos agent", "swapped Bea's dice 15 times in one run", "Chapter 4: can't make up your mind?"],
@@ -80,7 +83,19 @@
     $("#trophyHint").textContent = got.has(b.dataset.t) ? `${icon} ${t(name)}: ${t(how)}` : t("Hint: {hint}", { hint: t(hint) });
     Sfx.play.pop();
   });
-  Pets.init((name, how) => { award(name === "both" ? "zoo" : how === "drop" || how === "fly" ? how : name); });
+  Pets.init((name, how) => { award(name === "both" ? "zoo" : how in TROPHIES ? how : name); });
+
+  // Click the "or" in the title a few times and the title changes its mind.
+  let orClicks = 0;
+  $("h1 .or").addEventListener("click", (e) => {
+    orClicks += 1; Sfx.play.pop();
+    e.currentTarget.classList.remove("spin"); void e.currentTarget.offsetWidth; e.currentTarget.classList.add("spin");
+    if (orClicks % 3 === 0) {
+      const [a, b] = [$("#w1"), $("#w2")];
+      [a.textContent, b.textContent] = [b.textContent, a.textContent];
+      Sfx.play.flip(); award("flip");
+    }
+  });
   Arena.hook = (a) => { if (a.streak >= 5) award("hot"); };
   if (Store.session.get("dp-switched")) { Store.session.set("dp-switched", ""); setTimeout(() => award("polyglot"), 600); }
 

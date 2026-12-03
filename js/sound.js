@@ -51,7 +51,25 @@ const Sfx = (() => {
     thud: () => note(120, 0, 0.12, "sine", 0.12, 60),
     fizzle: () => { for (let i = 0; i < 7; i++) note(900 - i * 90 + Math.random() * 120, i * 0.035, 0.05, "sawtooth", 0.025); note(220, 0.05, 0.4, "sine", 0.05, 70); },
     sting: () => { note(523, 0, 0.1, "triangle", 0.08); note(784, 0.1, 0.22, "triangle", 0.08); },
-    meow: () => { note(620, 0, 0.16, "triangle", 0.09, 980); note(980, 0.16, 0.34, "triangle", 0.09, 520); },
+    // A small "mew": the pitch rises quickly, wobbles, then falls away. Each one is a little different.
+    meow: () => {
+      const a = ctx();
+      if (!a || muted) return;
+      const pitch = 0.9 + Math.random() * 0.3, t = a.currentTime, len = 0.42 + Math.random() * 0.12;
+      for (const [mult, vol, type] of [[1, 0.1, "triangle"], [2, 0.03, "sine"]]) {
+        const o = a.createOscillator(), g = a.createGain(), wob = a.createOscillator(), depth = a.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(560 * pitch * mult, t);
+        o.frequency.exponentialRampToValueAtTime(1020 * pitch * mult, t + 0.09);
+        o.frequency.setValueAtTime(1020 * pitch * mult, t + 0.16);
+        o.frequency.exponentialRampToValueAtTime(640 * pitch * mult, t + len);
+        wob.frequency.value = 9; depth.gain.value = 16 * mult; wob.connect(depth); depth.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.05);
+        g.gain.setValueAtTime(vol, t + len * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(g); g.connect(a.destination);
+        o.start(t); wob.start(t); o.stop(t + len + 0.05); wob.stop(t + len + 0.05);
+      }
+    },
     purr: () => { for (let i = 0; i < 9; i++) note(70 + (i % 2) * 12, i * 0.06, 0.05, "sawtooth", 0.05); },
     flip: () => note(240, 0, 0.12, "sine", 0.05, 620),
     cheer: () => [523, 659, 784, 1047, 1319].forEach((f, i) => { note(f, i * 0.08, 0.2, "triangle", 0.06); note(f * 1.5, i * 0.08 + 0.04, 0.2, "triangle", 0.03); }),

@@ -177,5 +177,12 @@ window.LANG.zh = {
   "The evidence says: me.": "证据表明：选我。", "I'd bet on me. 71% sure.": "我会押我自己。71% 确定。",
   "Unlucky this time!": "这次运气不好！", "Last {n} picks!": "最后 {n} 次！",
   "Sensible, dear.": "明智的选择，亲爱的。", "Finally, someone!": "终于有人选我了！", "Really? Me?": "真的？选我？", "A rational choice.": "理性的选择。",
+  "Lucky cat": "招财猫", "petted a rare cat": "摸到了一只稀有的猫", "Not every cat is the same. Some are rare.": "猫和猫不一样，有些很稀有。",
+  "Walkies gone wrong": "遛猫翻车", "lifted the cat and its walker came too": "把猫拎起来，结果遛猫的人也跟着飞了", "Pick up a cat that is on a lead.": "把一只被牵着的猫拎起来。",
+  "Or what?": "到底选哪个？", "turned the title around": "把标题颠倒了过来", "The smallest word in the title.": "标题里最小的那个字。",
+  "Hello!": "你好！", "Out for a walk.": "出来散散步。", "Don't mind us.": "别管我们。", "Lovely day for it.": "今天天气真适合散步。",
+  "Aww.": "哎呀，真乖。", "It likes you!": "它喜欢你！", "We can wait.": "我们可以等。",
+  "Whoa!": "哇啊！", "Put us down!": "快放我们下来！", "I'm not letting go!": "我才不松手！",
+  "Hey! Wait!": "喂！等等！", "Not again!": "怎么又来！", "Slow down!": "慢一点！",
   "Today's world · {day}": "今日世界 · {day}", "place {place} of {n}": "第 {place} 名 / 共 {n} 人", "play it here": "扫码来玩",
 };

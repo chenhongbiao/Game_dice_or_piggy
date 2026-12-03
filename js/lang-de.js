@@ -177,5 +177,12 @@ window.LANG.de = {
   "The evidence says: me.": "Die Belege sagen: ich.", "I'd bet on me. 71% sure.": "Ich würde auf mich setzen. Zu 71% sicher.",
   "Unlucky this time!": "Diesmal Pech gehabt!", "Last {n} picks!": "Die letzten {n} Züge!",
   "Sensible, dear.": "Vernünftig, Schätzchen.", "Finally, someone!": "Endlich jemand!", "Really? Me?": "Echt? Ich?", "A rational choice.": "Eine rationale Wahl.",
+  "Lucky cat": "Glückskatze", "petted a rare cat": "eine seltene Katze gestreichelt", "Not every cat is the same. Some are rare.": "Nicht jede Katze ist gleich. Manche sind selten.",
+  "Walkies gone wrong": "Gassi mit Abflug", "lifted the cat and its walker came too": "die Katze hochgehoben, und ihr Mensch kam gleich mit", "Pick up a cat that is on a lead.": "Heb eine Katze hoch, die an der Leine geht.",
+  "Or what?": "Oder was?", "turned the title around": "den Titel umgedreht", "The smallest word in the title.": "Das kleinste Wort im Titel.",
+  "Hello!": "Hallo!", "Out for a walk.": "Nur ein kleiner Spaziergang.", "Don't mind us.": "Lasst euch nicht stören.", "Lovely day for it.": "Schöner Tag dafür.",
+  "Aww.": "Oooh.", "It likes you!": "Sie mag dich!", "We can wait.": "Wir können warten.",
+  "Whoa!": "Hoppla!", "Put us down!": "Lass uns runter!", "I'm not letting go!": "Ich lasse nicht los!",
+  "Hey! Wait!": "Hey! Warte!", "Not again!": "Nicht schon wieder!", "Slow down!": "Langsamer!",
   "Today's world · {day}": "Welt des Tages · {day}", "place {place} of {n}": "Platz {place} von {n}", "play it here": "hier spielen",
 };
