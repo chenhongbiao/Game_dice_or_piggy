@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DICE or PIGGY? A playable guide to betting in a changing world</title>
   <meta name="description" content="A short playable guide to a decision-making experiment: gamble or play safe when the odds keep changing in secret.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+  <!-- Only this site's own files may run or load; the one outside address is the ranking service. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://cpqpjsifydbvfupgchcb.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,9 +22,9 @@
     <section class="page" data-title="Start">
       <h1>DICE <span class="or">or</span> PIGGY?</h1>
       <p class="sub">a playable guide to betting in a world that keeps changing</p>
-      <canvas id="hero" class="stage short poke"></canvas>
+      <canvas id="hero" class="stage short poke" role="img" aria-label="Dice, six stick figures and a piggy bank. Click them."></canvas>
       <p class="center"><button class="big" data-go="1">Play →</button></p>
-      <p class="center small">10 minutes · mouse, touch or <kbd>←</kbd> <kbd>→</kbd></p>
+      <p class="center small">10 minutes · mouse, touch or <kbd>←</kbd> <kbd>→</kbd> · hold a key to keep choosing that side</p>
       <p class="center small" id="count"></p>
     </section>
 
@@ -33,7 +33,7 @@
       <h2>1. The deal</h2>
       <p><b class="blue">Piggy</b>: 1 coin, always. <b class="red">Dice</b>: 4 coins or nothing.
         These dice win half the time. 12 picks: <kbd>←</kbd> dice, <kbd>→</kbd> piggy.</p>
-      <canvas id="a1" class="stage"></canvas>
+      <canvas id="a1" class="stage" role="application" aria-label="Game: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r1" class="result" hidden></div>
       <p class="center"><button class="next" data-go="2" disabled>Next →</button></p>
     </section>
@@ -43,7 +43,7 @@
       <h2>2. Hidden odds</h2>
       <p>New dice. They win <b>10%</b>, <b>20%</b>, <b>40%</b> or <b>80%</b> of the time, and nobody tells you which.
         You only find out by rolling.</p>
-      <canvas id="a2" class="stage"></canvas>
+      <canvas id="a2" class="stage" role="application" aria-label="Game: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r2" class="result" hidden></div>
       <p class="center"><button class="next" data-go="3" disabled>Next →</button></p>
     </section>
@@ -52,7 +52,7 @@
     <section class="page" data-title="It changes">
       <h2>3. The world changes</h2>
       <p>Now the dice get <b>swapped in secret</b> every so often. Nobody rings a bell.</p>
-      <canvas id="a3" class="stage"></canvas>
+      <canvas id="a3" class="stage" role="application" aria-label="Game: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r3" class="result" hidden></div>
       <canvas id="c3" class="chart" hidden></canvas>
       <p class="center"><button class="next" data-go="4" disabled>Next →</button></p>
@@ -70,7 +70,7 @@
         <button data-p="0.8">80%</button>
         <button id="pause4" class="ghost">Pause</button>
       </div>
-      <canvas id="bea" class="stage"></canvas>
+      <canvas id="bea" class="stage" role="img" aria-label="Bea plays by herself; her belief bars and a chart update live"></canvas>
       <div id="r4" class="result" hidden></div>
       <p class="center"><button class="next" data-go="5">Next →</button></p>
     </section>
@@ -102,7 +102,7 @@
         <button id="tStart">Random world</button>
         <label class="check"><input type="checkbox" id="clock"> 3-second shot clock</label>
       </div>
-      <canvas id="a6" class="stage"></canvas>
+      <canvas id="a6" class="stage" role="application" aria-label="Tournament: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r6" class="result" hidden></div>
       <canvas id="c6" class="chart" hidden></canvas>
       <div class="controls" id="tAgain" hidden>
@@ -124,6 +124,7 @@
       </div>
       <h3 id="trophyTitle">Hidden trophies</h3>
       <div id="trophies" class="trophies"></div>
+      <p id="trophyHint" class="small center">Click a trophy for a hint.</p>
       <h3>Read more</h3>
       <ul class="small refs">
         <li>🐀 Rats gamble too, and their prefrontal neurons give away the next choice:
@@ -139,6 +140,9 @@
         <li>Design, drawings, music and code: Claude Fable 5.2</li>
         <li>Inspired by Nicky Case's <a href="https://ncase.me/trust/" target="_blank" rel="noopener">The Evolution of Trust</a> · Font: Patrick Hand</li>
         <li>Boom and Crash are cartoons, not investment advice.</li>
+        <li>Free to share and remix, not to sell: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> ·
+          <a href="https://github.com/chenhongbiao/Game_dice_or_piggy" target="_blank" rel="noopener">source code</a></li>
+        <li>Privacy: no cookies, no ads, no tracking of people; only an anonymous count of visits and games. Progress stays in your browser. The ranking stores only the nickname and score you choose to post, with <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase</a>.</li>
       </ul>
       <div class="controls">
         <button class="big" data-go="6">Tournament again</button>
@@ -148,9 +152,11 @@
   </main>
   <div id="toast" role="status"></div>
 
+  <script src="js/store.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/draw.js"></script>
   <script src="js/sound.js"></script>
+  <script src="js/extras.js"></script>
   <script src="js/game.js"></script>
   <script src="js/config.js"></script>
   <script src="js/net.js"></script>

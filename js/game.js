@@ -4,6 +4,7 @@ class Arena {
   static W = 800;
   static H = 450;
   static current = null;          // arena that receives keyboard input
+  static calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;   // no screen shake
 
   constructor(canvas, opts) {
     this.canvas = canvas;
@@ -133,7 +134,7 @@ class Arena {
     const c = this.ctx, { world, rules } = this.o, W = Arena.W, H = Arena.H;
     c.save();
     c.clearRect(0, 0, W, H);
-    if (this.shake > 0) c.translate((Math.random() - 0.5) * 14 * this.shake, (Math.random() - 0.5) * 14 * this.shake);
+    if (this.shake > 0 && !Arena.calm) c.translate((Math.random() - 0.5) * 14 * this.shake, (Math.random() - 0.5) * 14 * this.shake);
 
     // highlight under the hovered / chosen side
     const hl = this.phase === "idle" ? this.hover : this.side;

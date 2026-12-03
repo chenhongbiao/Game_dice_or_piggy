@@ -2,7 +2,7 @@
 // is created on the first user action, as browsers require.
 const Sfx = (() => {
   let ac = null, bus = null;
-  let muted = localStorage.getItem("dp-muted") === "1";
+  let muted = Store.get("dp-muted") === "1";
 
   function ctx() {
     if (!ac) {
@@ -46,6 +46,10 @@ const Sfx = (() => {
     boo: () => [392, 330, 262].forEach((f, i) => note(f, i * 0.16, 0.22, "triangle", 0.08)),
     trophy: () => [784, 988, 1175, 1568].forEach((f, i) => note(f, i * 0.09, 0.3, "triangle", 0.07)),
     pop: () => note(700, 0, 0.06, "sine", 0.06, 1100),
+    meow: () => { note(620, 0, 0.16, "triangle", 0.09, 980); note(980, 0.16, 0.34, "triangle", 0.09, 520); },
+    purr: () => { for (let i = 0; i < 9; i++) note(70 + (i % 2) * 12, i * 0.06, 0.05, "sawtooth", 0.05); },
+    flip: () => note(240, 0, 0.12, "sine", 0.05, 620),
+    cheer: () => [523, 659, 784, 1047, 1319].forEach((f, i) => { note(f, i * 0.08, 0.2, "triangle", 0.06); note(f * 1.5, i * 0.08 + 0.04, 0.2, "triangle", 0.03); }),
   };
 
   // ---- music ---------------------------------------------------------
@@ -90,8 +94,10 @@ const Sfx = (() => {
   };
   let timer = null, step = 0, wanted = null, playing = null, unlocked = false;
 
+  document.addEventListener("visibilitychange", () => sync());   // no music in a hidden tab
+
   function sync() {
-    const want = unlocked && !muted ? wanted : null;
+    const want = unlocked && !muted && !document.hidden ? wanted : null;
     if (want === playing) return;
     clearInterval(timer); timer = null; playing = null;
     if (want && ctx()) {
@@ -105,7 +111,7 @@ const Sfx = (() => {
 
   function toggle() {
     muted = !muted;
-    localStorage.setItem("dp-muted", muted ? "1" : "0");
+    Store.set("dp-muted", muted ? "1" : "0");
     sync();
     return muted;
   }

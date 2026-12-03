@@ -45,6 +45,17 @@ Limits to be aware of:
 
 To run without the online parts, set `url` to an empty string in `js/config.js`.
 
+**Optional hardening:** run `supabase/hardening.sql` in the SQL Editor as well. It caps new scores at 20 per minute and 3000 per day, so a script cannot flood the table.
+
+**Free-plan note:** Supabase pauses free projects after about a week without activity. If the ranking disappears, open the dashboard and restore the project; the game itself keeps working meanwhile.
+
+## Privacy and safety
+
+- No cookies, ads or analytics. Progress, trophies and the nickname are kept in the browser's local storage.
+- The page loads nothing from other sites: the font is served from `fonts/`. The only outside address it contacts is the Supabase project, and a Content-Security-Policy in `index.html` enforces that.
+- The ranking stores a nickname, a score and a timestamp. Names from the ranking are escaped before they are shown.
+- If you fork this, point `js/config.js` and the `connect-src` entry in `index.html` at your own Supabase project.
+
 ## Files
 
 | File | Contents |
@@ -54,10 +65,19 @@ To run without the online parts, set `url` to an empty string in `js/config.js`.
 | `js/draw.js` | Hand-drawn canvas art: wobbling lines, dice, piggy, stick people, speech bubbles |
 | `js/sound.js` | Synthesized sound effects and three music loops |
 | `js/game.js` | The playable scene and the results chart |
+| `js/extras.js` | Confetti and the pixel cat |
 | `js/app.js` | Page flow, each chapter, trophies |
+| `js/store.js` | Safe wrapper around browser storage |
 | `js/config.js`, `js/net.js` | Supabase address and the calls to it |
-| `supabase/schema.sql` | Tables, access rules and the counter function |
+| `supabase/schema.sql`, `supabase/hardening.sql` | Tables, access rules, the counter function, optional rate limits |
+| `fonts/` | Patrick Hand and its licence |
+
+## Licence
+
+[Creative Commons Attribution-NonCommercial 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (see `LICENSE`): share it and remix it with credit, but do not sell it.
+
+The font in `fonts/` is Patrick Hand by Patrick Wagesreiter, under the SIL Open Font License (`fonts/OFL.txt`).
 
 ## Credits
 
-Idea and experiment: Hongbiao Chen. Design, drawings, music and code: Claude Fable 5.2. Format inspired by Nicky Case's [The Evolution of Trust](https://ncase.me/trust/). Font: Patrick Hand.
+Idea and experiment: Hongbiao Chen. Design, drawings, music and code: Claude Fable 5.2. Format inspired by Nicky Case's [The Evolution of Trust](https://ncase.me/trust/).

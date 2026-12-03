@@ -18,33 +18,48 @@
   const local = (cv, e, w, h) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * w, ((e.clientY - r.top) / r.height) * h]; };
 
   // ---- hidden trophies -----------------------------------------------
+  // id: [icon, name, how it was earned, hint shown while it is still locked]
   const TROPHIES = {
-    social: ["👋", "Social butterfly", "said hello to everyone"],
-    oink: ["🐽", "Piggy whisperer", "poked the piggy 10 times"],
-    snake: ["🐍", "Snake eyes", "rolled double ones on the start page"],
-    mind: ["🔮", "Mind reader", "guessed the hidden odds"],
-    hot: ["🔥", "On fire", "won 5 rolls in a row"],
-    chaos: ["🌪️", "Chaos agent", "swapped Bea's dice 15 times in one run"],
-    tour: ["🌍", "World tour", "raced in all three worlds"],
-    scrooge: ["🪙", "Scrooge", "played a whole tournament at the piggy"],
-    allin: ["🎲", "All in", "played a whole tournament on the dice"],
-    beatbea: ["🎓", "Smarter than Bayes", "beat Bea in the tournament"],
-    champ: ["👑", "Champion", "won the tournament"],
+    social: ["👋", "Social butterfly", "said hello to everyone", "Be polite on the start page."],
+    oink: ["🐽", "Piggy whisperer", "poked the piggy 10 times", "Somebody on the start page loves attention."],
+    snake: ["🐍", "Snake eyes", "rolled double ones on the start page", "The smallest roll there is."],
+    cat: ["🐱", "Cat person", "petted the cat", "Wait a while. Or say its sound."],
+    mind: ["🔮", "Mind reader", "guessed the hidden odds", "Chapter 2: read the dice."],
+    hot: ["🔥", "On fire", "won 5 rolls in a row", "Keep winning."],
+    chaos: ["🌪️", "Chaos agent", "swapped Bea's dice 15 times in one run", "Chapter 4: can't make up your mind?"],
+    fool: ["🃏", "Trickster", "kept Bea under 80% of the crystal ball", "Chapter 4: give Bea a bad day."],
+    tour: ["🌍", "World tour", "raced in all three worlds", "Chapter 5: see the world."],
+    scrooge: ["🪙", "Scrooge", "played a whole tournament at the piggy", "A tournament without risk."],
+    allin: ["🎲", "All in", "played a whole tournament on the dice", "A tournament without fear."],
+    clean: ["🧼", "Clean hands", "rolled 5 or more times in a tournament and never lost", "Roll often. Never lose."],
+    beatbea: ["🎓", "Smarter than Bayes", "beat Bea in the tournament", "Out-think the thinker."],
+    champ: ["👑", "Champion", "won the tournament", "Finish first."],
+    daily: ["📅", "Regular", "posted a score to today's ranking", "Join today's ranking."],
+    share: ["📣", "Show-off", "copied a result to share", "Tell someone how it went."],
   };
-  const got = new Set(JSON.parse(localStorage.getItem("dp-trophies") || "[]"));
+  const got = new Set(Store.json("dp-trophies", []).filter((id) => id in TROPHIES));
   let toastTimer = null;
   function award(id) {
     if (got.has(id)) return;
-    got.add(id); localStorage.setItem("dp-trophies", JSON.stringify([...got]));
+    got.add(id); Store.set("dp-trophies", JSON.stringify([...got]));
     const t = $("#toast"); t.textContent = `${TROPHIES[id][0]} Trophy: ${TROPHIES[id][1]}`; t.classList.add("on");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 3200);
-    Sfx.play.trophy(); showTrophies();
+    Sfx.play.trophy(); Fx.confetti(45); showTrophies();
   }
   function showTrophies() {
     $("#trophyTitle").textContent = `Hidden trophies: ${got.size} / ${Object.keys(TROPHIES).length}`;
-    $("#trophies").innerHTML = Object.entries(TROPHIES).map(([id, [icon, name, how]]) =>
-      got.has(id) ? `<div title="${how}"><span>${icon}</span>${name}</div>` : `<div class="locked"><span>?</span>???</div>`).join("");
+    $("#trophies").innerHTML = Object.entries(TROPHIES).map(([id, [icon, name]]) =>
+      got.has(id) ? `<button data-t="${id}"><span>${icon}</span>${name}</button>` : `<button class="locked" data-t="${id}"><span>?</span>???</button>`).join("");
   }
+  // Click a trophy: how you earned it, or a hint if it is still locked.
+  $("#trophies").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-t]");
+    if (!b) return;
+    const [icon, name, how, hint] = TROPHIES[b.dataset.t];
+    $("#trophyHint").textContent = got.has(b.dataset.t) ? `${icon} ${name}: you ${how}.` : `Hint: ${hint}`;
+    Sfx.play.pop();
+  });
+  Cat.init(() => award("cat"));
   Arena.hook = (a) => { if (a.streak >= 5) award("hot"); };
 
   // ---- navigation ----------------------------------------------------
@@ -69,7 +84,7 @@
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]");
-    if (b) { Sfx.play.tap(); go(Number(b.dataset.go)); }
+    if (b) { Sfx.play.flip(); go(Number(b.dataset.go)); }
   });
   document.addEventListener("keydown", (e) => {
     Sfx.unlock();
@@ -240,7 +255,7 @@
       const pauseBtn = $("#pause4");
       const reset = () => {
         s = { swaps: 0, i: 0, b: Engine.flat(), shown: Engine.flat(), coins: 0, best: 0, hist: [], acc: 0, side: 0, lean: 0, mood: 0, faces: [5, 3], pop: null,
-          paused: false, talk: null, cool: 0, since: 99, caught: true, puzzled: false, swapAt: [], atPig: 0 };
+          paused: false, talk: null, cool: 0, since: 99, caught: true, puzzled: false, swapAt: [], atPig: 0, wins: 0, losses: 0, lastWord: 0 };
         $("#r4").hidden = true; pauseBtn.textContent = "Pause"; pauseBtn.disabled = false;
       };
       const anyOf = (l) => l[Math.floor(Math.random() * l.length)];
@@ -256,7 +271,10 @@
         }
         p = Number(b.dataset.p); btns.forEach((x) => x.classList.toggle("on", x === b)); Sfx.play.tap();
       }));
-      pauseBtn.addEventListener("click", () => { s.paused = !s.paused; pauseBtn.textContent = s.paused ? "Resume" : "Pause"; Sfx.play.tap(); });
+      pauseBtn.addEventListener("click", () => {
+        s.paused = !s.paused; pauseBtn.textContent = s.paused ? "Resume" : "Pause";
+        bea(s.paused ? ["Take your time.", "Coffee break?", "I'll wait.", "Plotting something?"] : ["Back to work.", "Where were we?", "Ready."], true);
+      });
 
       // What Bea says depends on what you did to the dice and whether she has caught on yet.
       function chat(before, rolled, won) {
@@ -271,6 +289,19 @@
         } else if (rolled && s.atPig === 0 && s.hist.length > 1 && !s.hist[s.hist.length - 2].rolled && Math.random() < 0.25) {
           bea(["Just checking...", "One little peek.", "Still cold? Let's see."]);
         }
+        // streaks, a halfway report, and now and then what she currently believes
+        s.wins = rolled && won ? s.wins + 1 : 0;
+        s.losses = rolled && !won ? s.losses + 1 : rolled ? 0 : s.losses;
+        if (s.i === N / 2) bea([`Halfway. ${s.coins} coins so far.`, `Pick ${N / 2}. ${s.coins} coins and counting.`], true);
+        else if (s.wins === 6) bea(["Six in a row!", "I could get used to this.", "Don't touch anything."]);
+        else if (s.losses === 3) bea(["Three losses. Hmm.", "My belief is dropping fast.", "That hurt."]);
+        else if (s.since === 40) bea(["You've gone quiet. I like it.", "A stable world. Lovely.", "Boring... but profitable."]);
+        else if (s.i - s.lastWord >= 22 && s.cool === 0) {
+          const top = Math.max(...s.b), which = Engine.PROBS[s.b.indexOf(top)];
+          bea(top > 0.55 ? [`I'm ${Math.round(top * 100)}% sure these are the ${which * 100}% dice.`, `${which * 100}% dice, I'd say. ${Math.round(top * 100)}% sure.`]
+            : ["Honestly? Not sure what these are.", "Too early to tell.", "I need more evidence."]);
+        }
+        if (s.talk && s.talk.t === 0) s.lastWord = s.i;
       }
 
       function step() {
@@ -286,6 +317,7 @@
         chat(belief, rolled, won);
         if (s.i === N) {
           Sfx.play.coin(); pauseBtn.disabled = true;
+          if (s.coins < 0.8 * s.best) award("fool");
           bea(["That was fun. Again?", "Phew. Good game.", "I'd like a word with whoever runs this place."], true);
           show("#r4", `<p class="verdict">Bea made ${coins(s.coins)}. A crystal ball: about ${Math.round(s.best)}.</p>
             <p class="center"><button id="again4">Again</button></p>`);
@@ -407,33 +439,43 @@
     // 6: tournament
     () => {
       const rules = R.sting, N = 40, KEY = "dp-best-40";
-      let world = null, a = null;
-      const showBest = () => { const v = localStorage.getItem(KEY); $("#best").innerHTML = v === null ? "" : `Your best on this device: <b>${v}</b>`; };
+      let world = null, a = null, lastDaily = false;
+      const showBest = () => { const v = Store.get(KEY); $("#best").innerHTML = v === null || !Number.isFinite(Number(v)) ? "" : `Your best on this device: <b>${Number(v)}</b>`; };
       showBest();
 
       // Today's world is the same for everyone (seeded by the UTC date). Only a
       // player's first go at it each day can be posted to the shared ranking.
-      const day = Net.today(), dayKey = `dp-daily-${day}`;
-      const playedToday = () => localStorage.getItem(dayKey) !== null;
-      const esc = (str) => String(str).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+      // The day is read fresh each time, so a page left open overnight moves on to the new world.
+      const dayKey = (day) => `dp-daily-${day}`;
+      const playedToday = () => Store.get(dayKey(Net.today())) !== null;
+      const esc = (str) => String(str).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+      const untilNext = () => {
+        const now = new Date(), next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+        const min = Math.ceil((next - now) / 60000);
+        return `${Math.floor(min / 60)}h ${min % 60}m`;
+      };
       async function showBoard() {
-        const [rows, counts] = await Promise.all([Net.top(day), Net.counts()]);
-        if (!rows) { $("#board").hidden = true; return; }
-        const games = counts && counts.find((q) => q.key === "games");
+        const [rows, counts] = await Promise.all([Net.top(Net.today()), Net.counts()]);
+        if (!Array.isArray(rows)) { $("#board").hidden = true; return; }
+        const games = Array.isArray(counts) && counts.find((q) => q.key === "games");
         const list = rows.length
-          ? `<ol>${rows.map((q) => `<li><b>${esc(q.name)}</b><span>${q.coins}</span></li>`).join("")}</ol>`
+          ? `<ol>${rows.map((q) => `<li><b>${esc(q.name)}</b><span>${Number(q.coins)}</span></li>`).join("")}</ol>`
           : "<p>Nobody yet today. Be the first!</p>";
         show("#board", `<h3>🏆 Today's world: top 10</h3>${list}
-          <p class="small">One world per day, the same for everyone. Your first try counts.${games ? ` ${games.n} tournaments played so far.` : ""}</p>`);
+          <p class="small">One world a day, the same for everyone. Your first try counts. Next world in ${untilNext()}.${games ? ` ${Number(games.n)} tournaments played so far.` : ""}</p>`);
       }
       showBoard();
-      $("#tDaily").textContent = playedToday() ? "Today's world (practice)" : "Today's world";
+      const labelDaily = () => { $("#tDaily").textContent = playedToday() ? "Today's world (practice)" : "Today's world"; };
+      labelDaily();
 
       function start(kind) {            // kind: "daily", "random" or "same"
+        const day = Net.today();
         if (kind === "daily") world = Engine.makeWorld(Number(day.replace(/-/g, "")), { n: N, minLen: 7, maxLen: 13 });
         else if (kind === "random" || !world) world = Engine.makeWorld(seed(), { n: N, minLen: 7, maxLen: 13 });
+        const daily = kind === "daily" || (kind === "same" && lastDaily);
+        lastDaily = daily;
         const rivals = Object.fromEntries(KEYS.map((k) => [k, Engine.simulate(world, k, rules)]));
-        const run = { world, rules, ranked: kind === "daily" && !playedToday() };
+        const run = { world, rules, day, daily, ranked: kind === "daily" && !playedToday() };
         const opts = { world, rules, rivals, track: true, timer: $("#clock").checked ? 3 : 0, onDone: (r) => finish(r, run, rivals) };
         if (a) a.reset(opts); else { a = arenas[6] = new Arena($("#a6"), opts); onFrame(a.canvas, (dt) => a.frame(dt)); }
         Arena.current = a;
@@ -445,34 +487,56 @@
       let final = null;
       function finish(r, run, rivals) {
         const rows = a.standings(), place = rows.findIndex((v) => v.key === "you") + 1;
-        const prev = localStorage.getItem(KEY), isBest = prev === null || r.coins > Number(prev);
-        if (isBest) localStorage.setItem(KEY, String(r.coins));
+        const prev = Store.get(KEY), isBest = prev === null || r.coins > Number(prev);
+        if (isBest) Store.set(KEY, String(r.coins));
         if (place === 1) Sfx.play.fanfare(); else if (place === rows.length) Sfx.play.boo(); else Sfx.play.coin();
         const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th"][place - 1];
         const gap = r.coins - rivals.bea[N - 1];
         const vsBea = gap > 0 ? `You beat Bea by ${gap}.` : gap === 0 ? "You tied with Bea." : `Bea was ${-gap} ahead.`;
+        // Daily streak: consecutive UTC days with a first try at today's world.
+        let streakLine = "";
+        if (run.ranked) {
+          const st = Store.json("dp-streak", { last: "", n: 0 });
+          const yesterday = new Date(Date.parse(run.day) - 864e5).toISOString().slice(0, 10);
+          const n = st.last === yesterday ? Number(st.n) + 1 : 1;
+          Store.set("dp-streak", JSON.stringify({ last: run.day, n }));
+          Store.set(dayKey(run.day), String(r.coins));
+          labelDaily();
+          if (n > 1) streakLine = ` Daily streak: ${n} days 🔥`;
+        }
         const post = run.ranked && Net.on
-          ? `<div class="controls"><input id="nick" maxlength="12" placeholder="nickname" value="${esc(localStorage.getItem("dp-nick") || "")}" aria-label="Nickname">
+          ? `<div class="controls"><input id="nick" maxlength="12" placeholder="nickname" value="${esc(Store.get("dp-nick") || "")}" aria-label="Nickname">
              <button id="post" class="big">Post to today's ranking</button></div><p id="postMsg" class="small center"></p>`
           : "";
-        show("#r6", `<p class="verdict">${ord} of ${rows.length} with ${coins(r.coins)}.${isBest ? " New personal best!" : ""}</p><p>${vsBea}</p>${post}`);
+        const share = run.daily ? `<p class="center"><button id="share">Copy result to share</button></p><pre id="shareText" hidden></pre>` : "";
+        show("#r6", `<p class="verdict">${ord} of ${rows.length} with ${coins(r.coins)}.${isBest ? " New personal best!" : ""}</p><p>${vsBea}${streakLine}</p>${post}${share}`);
         Net.bump("games");
-        if (run.ranked) {
-          localStorage.setItem(dayKey, String(r.coins));
-          $("#tDaily").textContent = "Today's world (practice)";
-        }
+        if (place === 1) Fx.confetti();
         if (post) $("#post").addEventListener("click", async () => {
           const name = $("#nick").value.trim();
           if (!/^[A-Za-z0-9 _.-]{1,12}$/.test(name)) { $("#postMsg").textContent = "Use 1 to 12 letters, digits, spaces or _ . -"; return; }
-          $("#post").disabled = true; localStorage.setItem("dp-nick", name);
+          if (Net.today() !== run.day) { $("#postMsg").textContent = "A new day has started, so this world is closed. Try today's world!"; $("#post").disabled = true; labelDaily(); showBoard(); return; }
+          $("#post").disabled = true; Store.set("dp-nick", name);
           const ok = await Net.submit(name, r.coins);
           $("#postMsg").textContent = ok ? "Posted!" : "Could not reach the ranking. Try again later.";
-          if (ok) { $("#nick").disabled = true; showBoard(); $("#board").scrollIntoView({ block: "center" }); } else $("#post").disabled = false;
+          if (ok) { $("#nick").disabled = true; award("daily"); showBoard(); $("#board").scrollIntoView({ block: "center" }); } else $("#post").disabled = false;
+        });
+        // A spoiler-free summary to paste anywhere: one symbol per pick.
+        if (share) $("#share").addEventListener("click", async () => {
+          const marks = r.picks.map((q) => (q.miss ? "⏰" : q.rolled ? (q.won ? "🟡" : "❌") : "🐷"));
+          const grid = [0, 10, 20, 30].map((k) => marks.slice(k, k + 10).join("")).join("\n");
+          const text = `DICE or PIGGY? ${run.day}\n${r.coins} coins · ${ord} of ${rows.length}\n${grid}\n${location.origin}${location.pathname}`;
+          let copied = false;
+          try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { copied = false; }
+          $("#share").textContent = copied ? "Copied!" : "Select and copy the text below";
+          if (!copied) { $("#shareText").textContent = text; $("#shareText").hidden = false; }
+          award("share");
         });
         final = { world: run.world, picks: r.picks, rules: run.rules, showBelief: false };
         const rolls = r.picks.filter((q) => q.rolled).length, misses = r.picks.filter((q) => q.miss).length;
         if (rolls === 0 && misses === 0) award("scrooge");
         if (rolls === N) award("allin");
+        if (rolls >= 5 && r.picks.every((q) => !q.rolled || q.won)) award("clean");
         if (gap > 0) award("beatbea");
         if (place === 1) award("champ");
         $("#c6").hidden = false; $("#tAgain").hidden = false;
@@ -518,7 +582,7 @@
 
   // Shared play counter: one visit per browser session, shown on the start page.
   (async () => {
-    if (!sessionStorage.getItem("dp-visit")) { sessionStorage.setItem("dp-visit", "1"); await Net.bump("visits"); }
+    if (!Store.session.get("dp-visit")) { Store.session.set("dp-visit", "1"); await Net.bump("visits"); }
     const counts = await Net.counts();
     const v = counts && counts.find((q) => q.key === "visits");
     if (v && v.n > 0) $("#count").textContent = `${v.n} visits so far`;
