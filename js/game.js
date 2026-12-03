@@ -9,10 +9,13 @@ class Arena {
   constructor(canvas, opts) {
     this.canvas = canvas;
     this.ctx = Sk.fit(canvas, Arena.W, Arena.H);
-    this.hover = 0;
-    canvas.addEventListener("pointermove", (e) => { this.hover = this.sideAt(e); });
-    canvas.addEventListener("pointerleave", () => { this.hover = 0; });
-    canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); this.input(this.sideAt(e)); });
+    this.hover = 0; this.held = 0;
+    canvas.addEventListener("pointermove", (e) => { this.hover = this.sideAt(e); if (this.held) this.held = this.hover; });
+    canvas.addEventListener("pointerleave", () => { this.hover = 0; this.held = 0; });
+    // Keep a finger or the mouse button down to keep choosing that side.
+    for (const ev of ["pointerup", "pointercancel"]) canvas.addEventListener(ev, () => { this.held = 0; });
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());       // a long press is not a right click here
+    canvas.addEventListener("pointerdown", (e) => { e.preventDefault(); this.held = this.sideAt(e); this.input(this.held); });
     this.reset(opts);
   }
 
@@ -99,7 +102,9 @@ class Arena {
       this.phase = "check"; this.t = 0; Sfx.play.tap();
     } else {
       this.phase = "idle"; this.t = 0;
-      if (this.queue) { const q = this.queue; this.queue = 0; this.input(q); }
+      const q = this.queue || this.held;                // a queued tap, or a side that is being held down
+      this.queue = 0;
+      if (q) this.input(q);
     }
   }
 
@@ -118,11 +123,12 @@ class Arena {
     this.shake = Math.max(0, this.shake - 4 * dt);
     if (this.flash) { this.flash.a -= dt * 1.2; if (this.flash.a <= 0) this.flash = null; }
     if (this.phase === "roll" && this.t >= (this.side < 0 ? 0.38 : 0.1)) this.resolve();
-    else if (this.phase === "show" && this.t >= (this.queue ? 0.3 : 0.55)) this.next();
+    else if (this.phase === "show" && this.t >= (this.queue || this.held ? 0.3 : 0.55)) this.next();
     else if (this.phase === "idle" && this.o.timer && this.started && this.t >= this.o.timer) { this.side = 0; this.resolve(true); }
     else if (this.phase === "check" && this.t >= 4) { this.phase = "idle"; this.t = 0; }
     for (const p of this.parts) p.t += dt;
     for (const p of this.parts) if (!p.lost && !p.done && p.t >= 0.55) { p.done = true; this.shown += 1; this.bump = 1; }
+    this.bump = Math.max(0, (this.bump || 0) - 5 * dt);
     this.parts = this.parts.filter((p) => p.t < (p.lost ? 0.9 : 0.55));
     if (this.parts.every((p) => p.lost)) this.shown = this.coins;
     for (const p of this.pops) p.t += dt;

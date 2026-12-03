@@ -32,6 +32,8 @@
     dog: ["🐶", "Dog person", "petted the dog", "The other pet. It has a sound too."],
     drop: ["🪂", "Lands on its feet", "picked up a pet and let go", "Pets can be carried. Gently."],
     zoo: ["🏃", "Classic", "saw the dog chase the cat", "Two pets at once."],
+    fly: ["🦸", "Superdog", "let go of the dog in mid-air", "Dogs don't fall."],
+    konami: ["🕹️", "Old school", "entered the classic code", "↑ ↑ ↓ ↓ ← → ← → on the start page."],
     mind: ["🔮", "Mind reader", "guessed the hidden odds", "Chapter 2: read the dice."],
     hot: ["🔥", "On fire", "won 5 rolls in a row", "Keep winning."],
     chaos: ["🌪️", "Chaos agent", "swapped Bea's dice 15 times in one run", "Chapter 4: can't make up your mind?"],
@@ -68,7 +70,7 @@
     $("#trophyHint").textContent = got.has(b.dataset.t) ? `${icon} ${t(name)}: ${t(how)}` : t("Hint: {hint}", { hint: t(hint) });
     Sfx.play.pop();
   });
-  Pets.init((name, how) => { award(name === "both" ? "zoo" : how === "drop" ? "drop" : name); });
+  Pets.init((name, how) => { award(name === "both" ? "zoo" : how === "drop" || how === "fly" ? how : name); });
   Arena.hook = (a) => { if (a.streak >= 5) award("hot"); };
   if (Store.session.get("dp-switched")) { Store.session.set("dp-switched", ""); setTimeout(() => award("polyglot"), 600); }
 
@@ -96,8 +98,15 @@
     const b = e.target.closest("[data-go]");
     if (b) { Sfx.play.flip(); go(Number(b.dataset.go)); }
   });
+  // The classic code, on the start page only (elsewhere the arrows are picks).
+  const CODE = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight"];
+  let codeAt = 0;
   document.addEventListener("keydown", (e) => {
     Sfx.unlock();
+    if (pages[0].classList.contains("on")) {
+      codeAt = e.key === CODE[codeAt] ? codeAt + 1 : e.key === CODE[0] ? 1 : 0;
+      if (codeAt === CODE.length) { codeAt = 0; Fx.confetti(260); Sfx.play.cheer(); award("konami"); }
+    }
     const a = Arena.current;
     if (!a || a.canvas.offsetParent === null) return;
     if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing a nickname is not a pick
@@ -410,9 +419,34 @@
         card.innerHTML = `<canvas></canvas><b style="color:${S[k].color}">${S[k].name}</b><span>${t(S[k].motto)}</span>`;
         const pc = $("canvas", card), pctx = Sk.fit(pc, 120, 120);
         onFrame(pc, () => { pctx.clearRect(0, 0, 120, 120); Sk.person(pctx, 60, 116, { color: S[k].color, hat: Sk.HATS[k], scale: 0.6, mood: bet === k ? 1 : 0, seed: 50 + i }); });
-        card.addEventListener("click", () => { bet = k; $$(".card", cards).forEach((c) => c.classList.toggle("on", c === card)); $("#race").disabled = false; Sfx.play.tap(); });
+        card.addEventListener("click", () => {
+          bet = k; $$(".card", cards).forEach((c) => c.classList.toggle("on", c === card)); $("#race").disabled = false; Sfx.play.tap();
+          shout(k, ["Good choice!", "Yes! YES!", "You won't regret it. Probably."]);
+        });
         cards.appendChild(card);
       });
+
+      // The players call out from their cards, hoping to be picked.
+      const PITCH = {
+        dan: ["Pick me!", "Just do it!", "Fortune favours me."],
+        penny: ["Safe hands, dear.", "I never lose."],
+        sue: ["Pick me... or don't. Hmph.", "I win when I win."],
+        carl: ["Eeny, meeny...", "Flip a coin: me!"],
+        bea: ["The evidence says: me.", "I'd bet on me. 71% sure."],
+      };
+      let shoutTimer = null;
+      function shout(k, lines) {
+        $$(".say", cards).forEach((el) => el.remove());
+        const el = document.createElement("div");
+        el.className = "say"; el.textContent = t(anyOf(lines));
+        cards.children[KEYS.indexOf(k)].appendChild(el); Sfx.play.pop();
+        clearTimeout(shoutTimer); shoutTimer = setTimeout(() => el.remove(), 2400);
+      }
+      setInterval(() => {
+        if (cards.offsetParent === null || document.hidden || (race && !race.done)) return;
+        const k = anyOf(KEYS.filter((q) => q !== bet));
+        shout(k, PITCH[k]);
+      }, 4200);
 
       $("#race").addEventListener("click", () => {
         const world = Engine.makeWorld(seed(), { n: N, ...SCN[scn].world });
@@ -426,6 +460,7 @@
         const best = Math.max(...KEYS.map((k) => race.totals[k][N - 1]));
         const winners = KEYS.filter((k) => race.totals[k][N - 1] === best), won = winners.includes(bet);
         if (won) Sfx.play.fanfare(); else Sfx.play.boo();
+        shout(winners[0], ["Told you!", "See? SEE?", "Again! Again!"]);
         const avg = Engine.average(rules, 300, { n: N, ...sc.world });
         champs[race.scn] = KEYS.slice().sort((a, b) => avg[b] - avg[a]);
         const champ = champs[race.scn][0];

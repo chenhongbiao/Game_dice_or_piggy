@@ -119,6 +119,12 @@ const Pets = (() => {
         if (p.t > 2.2) { p.state = "walk"; p.t = 0; }
       } else if (p.state === "drag") {
         draw(p, 2, false);
+      } else if (p.state === "fly") {
+        // the dog does not fall: it flies off at the height where it was let go, cape and all
+        p.x += p.dir * 300 * dt; p.y += Math.sin(p.t * 7) * 0.7;
+        draw(p, 2, false);
+        p.ctx.fillStyle = "#e0523f"; p.ctx.fillRect(8, 6, 6, 1); p.ctx.fillRect(11, 5, 5, 1); p.ctx.fillRect(13, 4, 3, 1);
+        if (p.x < -90 || p.x > window.innerWidth + 30) leave(p);
       } else if (p.state === "fall") {
         p.vy += 2400 * dt; p.y += p.vy * dt;
         draw(p, 2, false);
@@ -130,8 +136,36 @@ const Pets = (() => {
       }
       p.el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) scaleX(${p.dir < 0 ? 1 : -1})`;
     }
+    walker.frame(cat, chase);
     if (Object.values(pets).some((p) => p.state !== "away")) requestAnimationFrame(frame); else running = false;
   }
+
+  // Sometimes one of the players takes the cat for a walk, on a lead.
+  const walker = (() => {
+    const cast = [["dan", "#e0523f"], ["penny", "#3f7fd0"], ["sue", "#3fa66b"], ["carl", "#8d8798"], ["bea", "#1f9a8f"]];
+    let el = null, ctx = null, who = null;
+    function start() {
+      if (!el) {
+        el = document.createElement("canvas"); el.setAttribute("aria-hidden", "true");
+        el.style.cssText = "position:fixed;left:0;top:0;width:130px;height:100px;pointer-events:none;z-index:6;display:none";
+        document.body.appendChild(el); ctx = Sk.fit(el, 130, 100);
+      }
+      who = Math.random() < 0.4 ? cast[Math.floor(Math.random() * cast.length)] : null;
+    }
+    function frame(cat, chase) {
+      if (!el) return;
+      const on = who && cat.state === "walk" && !chase;
+      if (!on && cat.state !== "walk") who = null;          // picked up, petted or gone: the walk is over
+      el.style.display = on ? "block" : "none";
+      if (!on) return;
+      ctx.clearRect(0, 0, 130, 100);
+      Sk.line(ctx, 70, 52, 4, 84, { w: 2, stroke: "#7a7488", seed: 97 });          // the lead
+      Sk.person(ctx, 95, 97, { color: who[1], hat: Sk.HATS[who[0]], scale: 0.62, walk: 1, lean: -0.6, seed: 98 });
+      const x = cat.dir < 0 ? cat.x + 46 : cat.x - 112;
+      el.style.transform = `translate(${Math.round(x)}px, ${window.innerHeight - 100}px) scaleX(${cat.dir < 0 ? 1 : -1})`;
+    }
+    return { start, frame };
+  })();
 
   function leave(p) {
     p.state = "away"; p.chased = false; p.el.style.display = "none";
@@ -144,6 +178,7 @@ const Pets = (() => {
     p.dir = Math.random() < 0.5 ? -1 : 1;
     p.x = p.dir < 0 ? window.innerWidth + 10 : -70; p.y = ground();
     p.state = "walk"; p.t = 0; p.el.style.display = "block";
+    if (name === "cat") walker.start();
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
   }
 
@@ -166,7 +201,10 @@ const Pets = (() => {
     });
     const drop = () => {
       if (!grab) return;
-      if (grab.moved) { p.state = "fall"; p.vy = 0; onPet(name, "drop"); }
+      if (grab.moved && name === "dog" && p.y < ground() - 30) {
+        p.state = "fly"; p.t = 0; p.dir = p.x > window.innerWidth / 2 ? -1 : 1;     // towards the far end
+        Sfx.play.woof(); Sfx.play.flip(); onPet(name, "fly");
+      } else if (grab.moved) { p.state = "fall"; p.vy = 0; onPet(name, "drop"); }
       else if (p.state === "pet") p.kind.happy();
       else { p.state = "pet"; p.t = 0; p.kind.voice(); onPet(name, "pet"); }
       grab = null; el.style.cursor = "grab";

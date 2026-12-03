@@ -24,6 +24,14 @@ Dice are the left arrow key and the piggy is the right arrow key. Clicking or ta
 | 6 | The tournament | 40 picks against all five rivals; today's world has a shared ranking |
 | 7 | About | Three facts, hidden trophies, sources, a starter prompt for building your own, credits |
 
+Also in there:
+
+- English, Chinese and German: the selector in the header, or `?lang=zh` / `?lang=de` in the address.
+- A result picture with a QR code to save and send, and a link-preview picture (`share.png`).
+- Yesterday's podium under today's ranking.
+- A pixel cat and dog that wander past. They can be petted, picked up and let go.
+- Hold a key, the mouse button or a finger down to keep choosing the same side.
+
 ## Shared ranking and play counter
 
 The ranking and the counters live in a Supabase project.
@@ -66,6 +74,9 @@ To run without the online parts, set `url` to an empty string in `js/config.js`.
 | `js/sound.js` | Synthesized sound effects and three music loops |
 | `js/game.js` | The playable scene and the results chart |
 | `js/extras.js` | Confetti and the pixel pets |
+| `js/qr.js` | QR code generator for the result picture |
+| `js/i18n.js`, `js/lang-zh.js`, `js/lang-de.js` | Language switch and the Chinese and German texts |
+| `share.png` | Picture shown when the link is pasted into chat apps |
 | `js/app.js` | Page flow, each chapter, trophies |
 | `js/store.js` | Safe wrapper around browser storage |
 | `js/config.js`, `js/net.js` | Supabase address and the calls to it |
@@ -74,9 +85,9 @@ To run without the online parts, set `url` to an empty string in `js/config.js`.
 
 ## Licence
 
-[Creative Commons Attribution-NonCommercial 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (see `LICENSE`): share it and remix it with credit, but do not sell it.
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (see `LICENSE`): public domain. Use it, remix it, sell it, no credit needed. Have fun, everyone!
 
-The font in `fonts/` is Patrick Hand by Patrick Wagesreiter, under the SIL Open Font License (`fonts/OFL.txt`).
+One exception: the font in `fonts/` is Patrick Hand by Patrick Wagesreiter, which stays under its own SIL Open Font License (`fonts/OFL.txt`). That licence also allows free use and redistribution, but the font may not be sold by itself.
 
 ## Credits
 
