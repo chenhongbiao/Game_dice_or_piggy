@@ -147,8 +147,8 @@ const Pets = (() => {
     function start() {
       if (!el) {
         el = document.createElement("canvas"); el.setAttribute("aria-hidden", "true");
-        el.style.cssText = "position:fixed;left:0;top:0;width:130px;height:100px;pointer-events:none;z-index:6;display:none";
-        document.body.appendChild(el); ctx = Sk.fit(el, 130, 100);
+        el.style.cssText = "position:fixed;left:0;top:0;width:170px;height:100px;pointer-events:none;z-index:6;display:none";
+        document.body.appendChild(el); ctx = Sk.fit(el, 170, 100);
       }
       who = Math.random() < 0.4 ? cast[Math.floor(Math.random() * cast.length)] : null;
     }
@@ -158,10 +158,10 @@ const Pets = (() => {
       if (!on && cat.state !== "walk") who = null;          // picked up, petted or gone: the walk is over
       el.style.display = on ? "block" : "none";
       if (!on) return;
-      ctx.clearRect(0, 0, 130, 100);
-      Sk.line(ctx, 70, 52, 4, 84, { w: 2, stroke: "#7a7488", seed: 97 });          // the lead
-      Sk.person(ctx, 95, 97, { color: who[1], hat: Sk.HATS[who[0]], scale: 0.62, walk: 1, lean: -0.6, seed: 98 });
-      const x = cat.dir < 0 ? cat.x + 46 : cat.x - 112;
+      ctx.clearRect(0, 0, 170, 100);
+      Sk.line(ctx, 112, 52, 6, 78, { w: 2, stroke: "#7a7488", seed: 97 });         // the lead, from hand to collar
+      Sk.person(ctx, 136, 97, { color: who[1], hat: Sk.HATS[who[0]], scale: 0.62, walk: 1, lean: -0.6, seed: 98 });
+      const x = cat.dir < 0 ? cat.x + 8 : cat.x - 114;
       el.style.transform = `translate(${Math.round(x)}px, ${window.innerHeight - 100}px) scaleX(${cat.dir < 0 ? 1 : -1})`;
     }
     return { start, frame };

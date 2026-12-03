@@ -60,6 +60,7 @@ class Arena {
     if (this.phase === "done") return;
     if (this.phase !== "idle") { this.queue = side; return; }
     this.started = true;
+    if (this.quip && this.quip.t > 0.8) this.quip = null;       // a remark belongs to the pick it was about
     this.side = side; this.phase = "roll"; this.t = 0; this.mood = 0;
     if (side < 0) Sfx.play.rattle(); else Sfx.play.tap();
   }
@@ -71,8 +72,11 @@ class Arena {
     const pick = { i: this.i, rolled, won: rolled && won, miss, gain };
     this.picks.push(pick); this.coins += gain;
     const x = miss ? 400 : 400 + 200 * this.side;
+    if (!rolled) this.streak = 0;                  // a hot streak ends when you walk away or run out of time
     if (rolled) {
-      this.faces = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+      // the faces tell the story: high dice on a win, low dice on a loss
+      const face = () => (won ? 4 : 1) + Math.floor(Math.random() * 3);
+      this.faces = [face(), face()];
       this.streak = won ? this.streak + 1 : 0;
       this.mood = won ? 1 : -1;
       if (won) Sfx.play.jackpot(this.streak); else { Sfx.play.bust(); this.shake = 1; }
@@ -85,7 +89,7 @@ class Arena {
       this.parts.push({ x0: x + (Math.random() - 0.5) * 50, y0: 190, t: -k * 0.07, up: 60 + Math.random() * 60 });
     }
     if (gain < 0) this.parts.push({ x0: 62, y0: 40, t: 0, lost: true, dx: 80 + Math.random() * 60 });
-    this.pops.push({ x, y: 120, t: 0, str: miss ? I18N.t("too slow!") : (gain > 0 ? "+" : "") + gain, color: gain > 0 ? (rolled ? "#d98a00" : "#3f7fd0") : "#d9412f" });
+    this.pops.push({ x, y: this.o.track ? 178 : 120, t: 0, str: miss ? I18N.t("too slow!") : (gain > 0 ? "+" : "") + gain, color: gain > 0 ? (rolled ? "#d98a00" : "#3f7fd0") : "#d9412f" });
     this.phase = "show"; this.t = 0;
     if (!miss) this.remark(pick);
     this.o.onPick(pick);
@@ -94,7 +98,11 @@ class Arena {
 
   next() {
     this.i += 1; this.mood = 0;
-    if (this.o.track && this.i % 5 === 0) { this.snap = this.standings(); this.snapT = 0; }
+    if (this.o.track && this.i % 5 === 0) {
+      const before = this.snap && this.snap[0].key;
+      this.snap = this.standings(); this.snapT = 0;
+      if (before && before !== this.snap[0].key && this.i < this.o.world.n) Sfx.play.sting();    // a new leader
+    }
     if (this.i >= this.o.world.n) {
       this.phase = "done";
       this.o.onDone({ coins: this.coins, picks: this.picks });
@@ -117,8 +125,8 @@ class Arena {
   }
 
   frame(dt) {
-    this.t += dt;
-    const target = this.phase === "idle" ? this.hover * 0.35 : this.side;
+    this.t += dt; this.dt = dt;
+    const target = this.phase === "done" ? 0 : this.phase === "idle" ? this.hover * 0.35 : this.side;
     this.lean += (target - this.lean) * Math.min(1, 12 * dt);
     this.shake = Math.max(0, this.shake - 4 * dt);
     if (this.flash) { this.flash.a -= dt * 1.2; if (this.flash.a <= 0) this.flash = null; }
@@ -143,8 +151,8 @@ class Arena {
     if (this.shake > 0 && !Arena.calm) c.translate((Math.random() - 0.5) * 14 * this.shake, (Math.random() - 0.5) * 14 * this.shake);
 
     // highlight under the hovered / chosen side
-    const hl = this.phase === "idle" ? this.hover : this.side;
-    if (hl && this.phase !== "done") {
+    const hl = this.phase === "done" ? 0 : this.phase === "idle" ? this.hover : this.side;
+    if (hl) {
       Sk.ellipse(c, 400 + 200 * hl, 222, 118, 96, { stroke: hl < 0 ? "#e0523f" : "#3f7fd0", w: 4, amp: 2, seed: 40 });
     }
     Sk.dice(c, 200, 215, { rattle: this.phase === "roll" && this.side < 0 ? 1 : 0, faces: this.faces });
@@ -153,12 +161,18 @@ class Arena {
     Sk.text(c, I18N.t("PIGGY: always {a}", { a: rules.safe }), 600, 338, { size: 22 });
     if (this.o.oddsLabel) Sk.text(c, this.o.oddsLabel, 200, 366, { size: 20, color: "#e0523f" });
     if (this.streak >= 3 && this.phase !== "done") {
-      Sk.text(c, I18N.t("HOT ×{n}!", { n: this.streak }), 200, 88 - 4 * Math.sin(this.t * 14), { size: 26, color: "#e8731f", rot: -0.08 });
+      // pencil flames behind the dice, taller with every win in the streak
+      const h = Math.min(70, 16 + 9 * this.streak);
+      for (const [fx, k] of [[150, 0.8], [200, 1], [250, 0.7]]) {
+        const tip = fx + 8 * Math.sin(this.t * 9 + fx);
+        Sk.path(c, Sk.poly([[fx - 20, 168], [fx - 9, 168 - h * k * 0.5], [tip, 168 - h * k], [fx + 10, 168 - h * k * 0.45], [fx + 20, 168]]), { close: true, fill: "#ffd27a", stroke: "#e8731f", w: 2.5, amp: 2.2, seed: 110 + fx });
+      }
+      Sk.text(c, I18N.t("HOT ×{n}!", { n: this.streak }), 200, (this.o.oddsLabel ? 392 : 368) - 3 * Math.sin(this.t * 14), { size: 24, color: "#e8731f", rot: -0.04 });
     }
     Sk.person(c, 400 + 95 * this.lean, 345, { lean: this.lean, mood: this.phase === "show" ? this.mood : 0, hat: "crown", walk: Math.abs(target(this) - this.lean) > 0.1 ? 1 : 0 });
 
     if (this.quip && this.phase !== "done") {
-      this.quip.t += 1 / 60;
+      this.quip.t += this.dt || 0;
       if (this.quip.t < 2) Sk.bubble(c, this.quip.str, 400 + 95 * this.lean + 14, 205, { seed: 7 }); else this.quip = null;
     }
 
@@ -175,7 +189,7 @@ class Arena {
 
     // race track: where everyone stood at the last multiple of 5 picks
     if (this.o.track && this.phase !== "done") {
-      this.snapT = (this.snapT || 0) + 1 / 60;
+      this.snapT = (this.snapT || 0) + (this.dt || 0);
       Sk.line(c, 170, 96, 630, 96, { w: 2, stroke: "#9a94a6", seed: 62 });
       const rows = this.snap || this.standings().map((r) => ({ ...r, total: 0 }));
       const top = Math.max(1, ...rows.map((r) => r.total));
@@ -183,7 +197,9 @@ class Arena {
         const col = r.key === "you" ? "#2b2940" : Engine.STRATEGIES[r.key].color;
         Sk.person(c, 170 + 460 * Math.max(0, r.total) / top, 96, { color: col, hat: Sk.HATS[r.key], scale: r.key === "you" ? 0.27 : 0.21, walk: this.snapT < 0.8 ? 1 : 0, seed: 63 + k });
       });
-      if (this.snap) Sk.text(c, this.snap[0].key === "you" ? I18N.t("You lead!") : I18N.t("{name} leads!", { name: this.snap[0].name }), 400, 118, { size: 17, color: "#7a7488" });
+      const left = world.n - this.i;
+      if (left <= 5) Sk.text(c, I18N.t("Last {n} picks!", { n: left }), 400, 118, { size: 19 + 2 * Math.sin(this.t * 10), color: "#d9412f" });
+      else if (this.snap) Sk.text(c, this.snap[0].key === "you" ? I18N.t("You lead!") : I18N.t("{name} leads!", { name: this.snap[0].name }), 400, 118, { size: 17, color: "#7a7488" });
       else Sk.text(c, I18N.t("the race updates every 5 picks"), 400, 118, { size: 17, color: "#7a7488" });
     }
 
@@ -245,7 +261,7 @@ class Arena {
   }
 }
 
-function target(a) { return a.phase === "idle" ? a.hover * 0.35 : a.side; }
+function target(a) { return a.phase === "done" ? 0 : a.phase === "idle" ? a.hover * 0.35 : a.side; }
 
 // The "paper figure": true dice odds, a Bayesian's belief built from the
 // player's own picks, the break-even line and one mark per pick.

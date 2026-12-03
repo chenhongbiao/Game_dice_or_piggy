@@ -49,13 +49,23 @@
     polyglot: ["🗣️", "Polyglot", "switched language", "Sprechen Sie Würfel? 会说骰子吗?"],
   };
   const got = new Set(Store.json("dp-trophies", []).filter((id) => id in TROPHIES));
-  let toastTimer = null;
+  // Trophies won at the same moment are announced one after another.
+  const toasts = [];
+  let toasting = false;
+  function nextToast() {
+    const el = $("#toast");
+    if (!toasts.length) { toasting = false; el.classList.remove("on"); return; }
+    toasting = true;
+    const id = toasts.shift();
+    el.textContent = `${TROPHIES[id][0]} ${t("Trophy: {name}", { name: t(TROPHIES[id][1]) })}`; el.classList.add("on");
+    Sfx.play.trophy(); Fx.confetti(45);
+    setTimeout(() => { el.classList.remove("on"); setTimeout(nextToast, 350); }, 2400);
+  }
   function award(id) {
     if (got.has(id)) return;
     got.add(id); Store.set("dp-trophies", JSON.stringify([...got]));
-    const el = $("#toast"); el.textContent = `${TROPHIES[id][0]} ${t("Trophy: {name}", { name: t(TROPHIES[id][1]) })}`; el.classList.add("on");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("on"), 3200);
-    Sfx.play.trophy(); Fx.confetti(45); showTrophies();
+    toasts.push(id); showTrophies();
+    if (!toasting) nextToast();
   }
   function showTrophies() {
     $("#trophyTitle").textContent = t("Hidden trophies: {a} / {b}", { a: got.size, b: Object.keys(TROPHIES).length });
@@ -163,10 +173,11 @@
         if (Math.hypot(x - 120, y - 150) < 100) {
           rollT = 0.45; Sfx.play.rattle();
           setTimeout(() => {
-            faces = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+            const win = Math.random() < 0.5, face = () => (win ? 4 : 1) + Math.floor(Math.random() * 3);   // high faces win, low faces lose
+            faces = [face(), face()];
             if (faces[0] === 1 && faces[1] === 1) award("snake");
             talks = [];
-            if (Math.random() < 0.5) {
+            if (win) {
               burst(120, 120, 4); Sfx.play.jackpot(); cheer.fill(1.2); say("win", 150, 78);
               bubble(anyOf(["Told you!", "See? SEE?", "Again! Again!"]), px(0), 132, 0.7);       // Dan gloats
             } else {
@@ -225,7 +236,7 @@
         world, rules: R.lab, oddsLabel: t("wins 50% of the time"),
         onDone: (r) => {
           show("#r1", `<p class="verdict">${coins(r.coins)}!</p>
-            <p>${t("Piggy only: {n}. These dice pay 4 × ½ = <b>2 a roll</b> on average. Easy, when you know the odds.", { n })}</p>`);
+            <p>${r.coins < n ? `${t("Unlucky this time!")} ` : ""}${t("Piggy only: {n}. These dice win half the time, so on average they pay <b>2 a roll</b>. Easy, when you know the odds.", { n })}</p>`);
           unlock(1);
         },
       });
@@ -346,7 +357,7 @@
         s.b = Engine.bayesStep(s.b, rolled ? won : null, 0.1);
         s.coins += gain; s.best += Math.max(rules.safe, p * rules.win + (1 - p) * rules.lose);
         s.side = rolled ? -1 : 1; s.mood = rolled ? (won ? 1 : -1) : 0;
-        if (rolled) s.faces = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+        if (rolled) s.faces = [0, 0].map(() => (won ? 4 : 1) + Math.floor(Math.random() * 3));
         s.pop = { str: `+${gain}`, x: rolled ? 120 : 400, t: 0, color: rolled ? (won ? "#d98a00" : "#d9412f") : "#3f7fd0" };
         s.i += 1;
         chat(belief, rolled, won);
@@ -388,7 +399,7 @@
         // running chart: truth, belief, picks
         for (const q of [0, 0.5, 1]) Sk.line(ctx, 40, y(q), 780, y(q), { stroke: "#d9d3c2", w: 1.5, amp: 0.4 });
         ctx.setLineDash([5, 6]); Sk.line(ctx, 40, y(need), 780, y(need), { w: 1.5, amp: 0.2 }); ctx.setLineDash([]);
-        Sk.text(ctx, t("above this line: roll"), 778, y(need) - 10, { size: 14, align: "right" });
+        Sk.text(ctx, t("above this line: roll"), 44, y(need) + 11, { size: 14, align: "left" });
         if (s.hist.length) {
           Sk.path(ctx, s.hist.flatMap((hh, i) => [[x(i) - 1.8, y(hh.p)], [x(i) + 1.8, y(hh.p)]]), { stroke: "#e0523f", w: 3, amp: 0.5, seed: 90 });
           Sk.path(ctx, s.hist.map((hh, i) => [x(i), y(hh.belief)]), { stroke: "#1f9a8f", w: 3, amp: 0.7, seed: 91 });
@@ -421,7 +432,7 @@
         onFrame(pc, () => { pctx.clearRect(0, 0, 120, 120); Sk.person(pctx, 60, 116, { color: S[k].color, hat: Sk.HATS[k], scale: 0.6, mood: bet === k ? 1 : 0, seed: 50 + i }); });
         card.addEventListener("click", () => {
           bet = k; $$(".card", cards).forEach((c) => c.classList.toggle("on", c === card)); $("#race").disabled = false; Sfx.play.tap();
-          shout(k, ["Good choice!", "Yes! YES!", "You won't regret it. Probably."]);
+          shout(k, THANKS[k]);
         });
         cards.appendChild(card);
       });
@@ -434,24 +445,30 @@
         carl: ["Eeny, meeny...", "Flip a coin: me!"],
         bea: ["The evidence says: me.", "I'd bet on me. 71% sure."],
       };
+      const THANKS = {
+        dan: ["Yes! YES!", "You won't regret it. Probably."], penny: ["Sensible, dear."], sue: ["Finally, someone!"],
+        carl: ["Really? Me?"], bea: ["A rational choice."],
+      };
       let shoutTimer = null;
-      function shout(k, lines) {
+      function shout(k, lines, loud = true) {
         $$(".say", cards).forEach((el) => el.remove());
         const el = document.createElement("div");
         el.className = "say"; el.textContent = t(anyOf(lines));
-        cards.children[KEYS.indexOf(k)].appendChild(el); Sfx.play.pop();
+        cards.children[KEYS.indexOf(k)].appendChild(el); if (loud) Sfx.play.pop();
         clearTimeout(shoutTimer); shoutTimer = setTimeout(() => el.remove(), 2400);
       }
+      // quiet call-outs now and then, only until a bet is placed
       setInterval(() => {
-        if (cards.offsetParent === null || document.hidden || (race && !race.done)) return;
-        const k = anyOf(KEYS.filter((q) => q !== bet));
-        shout(k, PITCH[k]);
-      }, 4200);
+        if (cards.offsetParent === null || document.hidden || bet) return;
+        const k = anyOf(KEYS);
+        shout(k, PITCH[k], false);
+      }, 6000);
 
       $("#race").addEventListener("click", () => {
         const world = Engine.makeWorld(seed(), { n: N, ...SCN[scn].world });
         race = { scn, t: 0, done: false, totals: Object.fromEntries(KEYS.map((k) => [k, Engine.simulate(world, k, rules)])) };
         $("#r5").hidden = true; Sfx.play.rattle();
+        cv.scrollIntoView({ block: "center", behavior: "smooth" });      // the race is the show: bring it into view
       });
 
       function finish() {
@@ -487,7 +504,7 @@
         KEYS.forEach((key, i) => {
           const v = race.totals[key][k], yy = 40 + i * 52, len = 420 * Math.max(0, v) / top;
           Sk.person(ctx, 40, yy + 19, { color: S[key].color, hat: Sk.HATS[key], scale: 0.25, mood: race.done && fin[i] === Math.max(...fin) ? 1 : 0, seed: 60 + i });
-          Sk.text(ctx, S[key].name, 70, yy, { size: 22, align: "left", color: S[key].color });
+          Sk.text(ctx, `${S[key].name}${key === bet ? " ★" : ""}`, 70, yy, { size: 22, align: "left", color: S[key].color });   // the star marks your bet
           Sk.line(ctx, 240, yy, 240 + len, yy, { stroke: S[key].color, w: 14, seed: 65 + i });
           Sk.text(ctx, String(v).replace("-", "−"), 262 + len, yy, { size: 22, align: "left" });
         });
@@ -537,7 +554,7 @@
         const daily = kind === "daily" || (kind === "same" && lastDaily);
         lastDaily = daily;
         const rivals = Object.fromEntries(KEYS.map((k) => [k, Engine.simulate(world, k, rules)]));
-        const run = { world, rules, day, daily, ranked: kind === "daily" && !playedToday() };
+        const run = { world, rules, day, daily, replay: kind === "same", ranked: kind === "daily" && !playedToday() };
         const opts = { world, rules, rivals, track: true, timer: $("#clock").checked ? 3 : 0, onDone: (r) => finish(r, run, rivals) };
         if (a) a.reset(opts); else { a = arenas[6] = new Arena($("#a6"), opts); onFrame(a.canvas, (dt) => a.frame(dt)); }
         Arena.current = a;
@@ -574,7 +591,8 @@
 
       function finish(r, run, rivals) {
         const rows = a.standings(), place = rows.findIndex((v) => v.key === "you") + 1;
-        const prev = Store.get(KEY), isBest = prev === null || r.coins > Number(prev);
+        // a replay of a world you have already seen does not count towards your best
+        const prev = Store.get(KEY), isBest = !run.replay && (prev === null || r.coins > Number(prev));
         if (isBest) Store.set(KEY, String(r.coins));
         if (place === 1) { Sfx.play.cheer(); Fx.confetti(); } else if (place === rows.length) Sfx.play.boo(); else Sfx.play.coin();
         const ord = ["1st", "2nd", "3rd", "4th", "5th", "6th"][place - 1];
@@ -612,7 +630,7 @@
         $("#share").addEventListener("click", async () => {
           const marks = r.picks.map((q) => (q.miss ? "⏰" : q.rolled ? (q.won ? "🟡" : "❌") : "🐷"));
           const grid = [0, 10, 20, 30].map((k) => marks.slice(k, k + 10).join("")).join("\n");
-          const text = `DICE or PIGGY? ${run.daily ? run.day : ""}\n${coins(r.coins)} · ${place}/${rows.length}\n${grid}\n${SITE}`;
+          const text = `DICE or PIGGY? ${run.daily ? run.day : t("Random world")}\n${coins(r.coins)} · ${place}/${rows.length}\n${grid}\n${SITE}`;
           const copied = await copyText(text);
           $("#share").textContent = copied ? t("Copied!") : t("Select the text and copy it");
           if (!copied) { $("#shareText").textContent = text; $("#shareText").hidden = false; }
@@ -643,7 +661,6 @@
 
       $("#tDaily").addEventListener("click", () => start("daily"));
       $("#tStart").addEventListener("click", () => start("random"));
-      $("#tNew").addEventListener("click", () => start("random"));
       $("#tSame").addEventListener("click", () => start("same"));
       onFrame($("#c6"), () => { if (final) drawChart($("#c6"), final); });
       const idle = Sk.fit($("#a6"), Arena.W, Arena.H);
