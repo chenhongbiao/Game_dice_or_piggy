@@ -3,6 +3,8 @@
 // like pencil animation.
 const Sk = (() => {
   const INK = "#2b2940";
+  // Patrick Hand first; the later names cover Chinese text and missing fonts.
+  const FONT = '"Patrick Hand", "Comic Sans MS", "Segoe Print", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", cursive';
   let clock = 0;
   const setClock = (t) => { clock = t; };
 
@@ -34,7 +36,7 @@ const Sk = (() => {
   function text(ctx, str, x, y, { size = 22, color = INK, align = "center", weight = 700, rot = 0 } = {}) {
     ctx.save();
     ctx.translate(x, y); ctx.rotate(rot);
-    ctx.font = `${weight} ${size}px "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive`;
+    ctx.font = `${weight} ${size}px ${FONT}`;
     ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle";
     ctx.fillText(str, 0, 0);
     ctx.restore();
@@ -42,7 +44,7 @@ const Sk = (() => {
 
   // Speech bubble with its tail pointing down at (x, y).
   function bubble(ctx, str, x, y, { size = 19, seed = 0, minX = 10, maxX = 790 } = {}) {
-    ctx.font = `700 ${size}px "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive`;
+    ctx.font = `700 ${size}px ${FONT}`;
     const w = ctx.measureText(str).width + 26, h = size + 16;
     const cx = Math.max(minX + w / 2, Math.min(maxX - w / 2, x)), top = y - 14 - h;
     path(ctx, poly([[cx - w / 2, top], [cx + w / 2, top], [cx + w / 2, top + h], [x + 9, top + h], [x, y], [x - 7, top + h], [cx - w / 2, top + h], [cx - w / 2, top]]),

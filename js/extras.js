@@ -1,5 +1,5 @@
-// Extras that sit on top of the page: confetti, and a pixel cat that strolls
-// past now and then. Neither affects the game.
+// Extras that sit on top of the page: confetti, and two pixel pets that
+// stroll past now and then. None of this affects the game.
 
 // ---- confetti ----------------------------------------------------------
 const Fx = (() => {
@@ -41,80 +41,150 @@ const Fx = (() => {
   return { confetti };
 })();
 
-// ---- pixel cat ---------------------------------------------------------
-// A 16-pixel-wide cat walks along the bottom of the window every minute or
-// two, and whenever someone types "meow". Click it to pet it.
-const Cat = (() => {
-  const COLORS = { k: "#2b2940", o: "#f0a04b", w: "#ffffff", p: "#ff8fa8", h: "#e0523f" };
-  const BODY = [
-    ".k...k.........k",
-    ".kk.kk........k.",
-    ".kooook.......k.",
-    "kooooook.....k..",
-    "kowoowokkkkkkk..",
-    "kooopoooooooook.",
-    ".koooooooooooook",
-    "..kkoooooooooook",
-    "...kooooooooook.",
-  ];
+// ---- pixel pets --------------------------------------------------------
+// A cat and a dog, 16 pixels wide. Each walks along the bottom of the window
+// every minute or two, or when you type its sound ("meow", "woof").
+// Click to pet. Drag to pick one up; let go and it drops and lands on its feet.
+// If both are out at once, the dog chases the cat.
+const Pets = (() => {
+  const PX = 4, W = 16, H = 14;
   const LEGS = [
     ["...kok.kok.kok..", "...kk..kk..kk..."],
     ["..kok.kok...kok.", "..kk..kk....kk.."],
+    ["..kk.kk..kk.kk..", "................"],          // tucked up, in the air
   ];
   const HEART = ["......h.h.......", "......hhh.......", ".......h........"];
-  const PX = 4, W = 16, H = 14;
-  let cv = null, ctx, x = 0, dir = -1, state = "away", t = 0, last = 0, onPet = () => {}, typed = "";
+  const KINDS = {
+    cat: {
+      word: "meow", first: 35000, speed: 70,
+      colors: { k: "#2b2940", o: "#f0a04b", w: "#ffffff", p: "#ff8fa8", h: "#e0523f" },
+      body: [
+        ".k...k.........k",
+        ".kk.kk........k.",
+        ".kooook.......k.",
+        "kooooook.....k..",
+        "kowoowokkkkkkk..",
+        "kooopoooooooook.",
+        ".koooooooooooook",
+        "..kkoooooooooook",
+        "...kooooooooook.",
+      ],
+      voice: () => Sfx.play.meow(), happy: () => Sfx.play.purr(),
+    },
+    dog: {
+      word: "woof", first: 80000, speed: 85,
+      colors: { k: "#2b2940", o: "#c98a4b", d: "#7a4a22", w: "#ffffff", p: "#ff8fa8", h: "#e0523f" },
+      body: [
+        "...............k",
+        "..kkkk........ko",
+        ".koooddk......ko",
+        "kokooodddk....kk",
+        "koooooddkkkkkkk.",
+        "kkoooooooooooook",
+        ".kpkoooooooooook",
+        "...koooooooooook",
+        "...kooooooooook.",
+      ],
+      voice: () => Sfx.play.woof(), happy: () => Sfx.play.woof(),
+    },
+  };
+  const pets = {};
+  let onPet = () => {}, typed = "", running = false, last = 0;
+  const ground = () => window.innerHeight - H * PX;
 
-  function draw(step, heart) {
-    ctx.clearRect(0, 0, W, H);
-    const rows = (heart ? HEART : ["", "", ""]).concat(BODY, LEGS[step]);
+  function draw(p, legs, heart) {
+    p.ctx.clearRect(0, 0, W, H);
+    const rows = (heart ? HEART : ["", "", ""]).concat(p.kind.body, LEGS[legs]);
     rows.forEach((row, y) => [...row].forEach((ch, i) => {
-      if (COLORS[ch]) { ctx.fillStyle = COLORS[ch]; ctx.fillRect(i, y, 1, 1); }
+      if (p.kind.colors[ch]) { p.ctx.fillStyle = p.kind.colors[ch]; p.ctx.fillRect(i, y, 1, 1); }
     }));
   }
 
   function frame(now) {
-    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;
-    if (state === "walk") {
-      x += dir * 70 * dt;
-      draw(Math.floor(t * 6) % 2, false);
-      if (x < -80 || x > window.innerWidth + 20) { state = "away"; cv.style.display = "none"; schedule(); return; }
-    } else if (state === "pet") {
-      draw(0, Math.floor(t * 4) % 2 === 0);
-      if (t > 2.2) { state = "walk"; t = 0; }
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    const cat = pets.cat, dog = pets.dog;
+    const chase = cat.state === "walk" && dog.state === "walk";
+    if (chase && !cat.chased) { cat.chased = true; dog.kind.voice(); onPet("both"); }
+    for (const p of Object.values(pets)) {
+      if (p.state === "away") continue;
+      p.t += dt;
+      if (p.state === "walk") {
+        let speed = p.kind.speed;
+        if (chase) { p.dir = Math.sign(cat.x - dog.x) || 1; speed = p === cat ? 190 : 150; }   // the dog runs at the cat, the cat runs away
+        p.x += p.dir * speed * dt; p.y = ground();
+        draw(p, Math.floor(p.t * (chase ? 12 : 6)) % 2, false);
+        if (p.x < -90 || p.x > window.innerWidth + 30) leave(p);
+      } else if (p.state === "pet") {
+        draw(p, 0, Math.floor(p.t * 4) % 2 === 0);
+        if (p.t > 2.2) { p.state = "walk"; p.t = 0; }
+      } else if (p.state === "drag") {
+        draw(p, 2, false);
+      } else if (p.state === "fall") {
+        p.vy += 2400 * dt; p.y += p.vy * dt;
+        draw(p, 2, false);
+        if (p.y >= ground()) {
+          p.y = ground();
+          if (p.vy > 500) { p.vy = -p.vy * 0.3; Sfx.play.thud(); }       // one small bounce from a real height
+          else { p.state = "walk"; p.t = 0; p.kind.voice(); }
+        }
+      }
+      p.el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) scaleX(${p.dir < 0 ? 1 : -1})`;
     }
-    cv.style.transform = `translateX(${Math.round(x)}px) scaleX(${dir < 0 ? 1 : -1})`;
-    requestAnimationFrame(frame);
+    if (Object.values(pets).some((p) => p.state !== "away")) requestAnimationFrame(frame); else running = false;
   }
 
-  function walk() {
-    if (state !== "away" || document.hidden) return;
-    dir = Math.random() < 0.5 ? -1 : 1;
-    x = dir < 0 ? window.innerWidth + 10 : -70;
-    state = "walk"; t = 0; cv.style.display = "block";
-    last = performance.now(); requestAnimationFrame(frame);
+  function leave(p) {
+    p.state = "away"; p.chased = false; p.el.style.display = "none";
+    setTimeout(() => walk(p.name), 60000 + Math.random() * 70000);
   }
-  const schedule = () => setTimeout(walk, 60000 + Math.random() * 60000);
 
+  function walk(name) {
+    const p = pets[name];
+    if (!p || p.state !== "away" || document.hidden) return;
+    p.dir = Math.random() < 0.5 ? -1 : 1;
+    p.x = p.dir < 0 ? window.innerWidth + 10 : -70; p.y = ground();
+    p.state = "walk"; p.t = 0; p.el.style.display = "block";
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+  }
+
+  function make(name) {
+    const el = document.createElement("canvas");
+    el.width = W; el.height = H; el.setAttribute("aria-hidden", "true");
+    el.style.cssText = `position:fixed;left:0;top:0;width:${W * PX}px;height:${H * PX}px;image-rendering:pixelated;cursor:grab;z-index:7;display:none;touch-action:none`;
+    document.body.appendChild(el);
+    const p = pets[name] = { name, kind: KINDS[name], el, ctx: el.getContext("2d"), x: 0, y: 0, vy: 0, dir: -1, state: "away", t: 0, chased: false };
+    let grab = null;
+    el.addEventListener("pointerdown", (e) => {
+      e.stopPropagation(); e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* older browsers: dragging still works over the pet */ }
+      grab = { dx: e.clientX - p.x, dy: e.clientY - p.y, x0: e.clientX, y0: e.clientY, moved: false };
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!grab) return;
+      if (!grab.moved && Math.hypot(e.clientX - grab.x0, e.clientY - grab.y0) > 6) { grab.moved = true; p.state = "drag"; p.kind.voice(); el.style.cursor = "grabbing"; }
+      if (grab.moved) { p.x = e.clientX - grab.dx; p.y = Math.min(ground(), e.clientY - grab.dy); }
+    });
+    const drop = () => {
+      if (!grab) return;
+      if (grab.moved) { p.state = "fall"; p.vy = 0; onPet(name, "drop"); }
+      else if (p.state === "pet") p.kind.happy();
+      else { p.state = "pet"; p.t = 0; p.kind.voice(); onPet(name, "pet"); }
+      grab = null; el.style.cursor = "grab";
+    };
+    el.addEventListener("pointerup", drop);
+    el.addEventListener("pointercancel", drop);
+    setTimeout(() => walk(name), p.kind.first + Math.random() * 30000);
+  }
+
+  // petted(name, how): name is "cat", "dog" or "both"; how is "pet" or "drop"
   function init(petted) {
     onPet = petted;
-    cv = document.createElement("canvas");
-    cv.width = W; cv.height = H; cv.title = "";
-    cv.setAttribute("aria-hidden", "true");
-    cv.style.cssText = `position:fixed;left:0;bottom:0;width:${W * PX}px;height:${H * PX}px;image-rendering:pixelated;cursor:pointer;z-index:7;display:none`;
-    document.body.appendChild(cv);
-    ctx = cv.getContext("2d");
-    cv.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      if (state === "pet") { Sfx.play.purr(); return; }
-      state = "pet"; t = 0; Sfx.play.meow(); onPet();
-    });
+    make("cat"); make("dog");
     document.addEventListener("keydown", (e) => {
       if (e.key.length !== 1) return;
       typed = (typed + e.key.toLowerCase()).slice(-4);
-      if (typed === "meow") walk();
+      for (const name of Object.keys(KINDS)) if (typed === KINDS[name].word) walk(name);
     });
-    setTimeout(walk, 35000 + Math.random() * 30000);
   }
   return { init, walk };
 })();

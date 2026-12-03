@@ -35,7 +35,7 @@ class Arena {
     const hadLosses = r.losses;
     r.n = side === r.side ? r.n + 1 : 1; r.side = side;
     r.losses = pick.rolled ? (pick.won ? 0 : r.losses + 1) : r.losses;
-    const say = (list) => { this.quip = { str: list[Math.floor(Math.random() * list.length)], t: 0 }; };
+    const say = (list) => { this.quip = { str: I18N.t(list[Math.floor(Math.random() * list.length)]), t: 0 }; Sfx.play.pop(); };
     if (pick.rolled && pick.won && hadLosses >= 3) say(["Finally!", "Worth the wait?", "Told you. Sort of."]);
     else if (r.losses === 3 && pick.rolled) say(["Ouch.", "Cold dice!", "Maybe... the piggy?"]);
     else if (r.losses === 5 && pick.rolled) say(["This is fine.", "Dan, is that you?", "The piggy is right there."]);
@@ -72,7 +72,7 @@ class Arena {
       this.faces = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
       this.streak = won ? this.streak + 1 : 0;
       this.mood = won ? 1 : -1;
-      if (won) Sfx.play.jackpot(); else { Sfx.play.bust(); this.shake = 1; }
+      if (won) Sfx.play.jackpot(this.streak); else { Sfx.play.bust(); this.shake = 1; }
     } else if (miss) {
       this.mood = -1; this.flash = { color: "rgba(215,60,60,", a: 0.55 }; Sfx.play.miss();
     } else {
@@ -82,7 +82,7 @@ class Arena {
       this.parts.push({ x0: x + (Math.random() - 0.5) * 50, y0: 190, t: -k * 0.07, up: 60 + Math.random() * 60 });
     }
     if (gain < 0) this.parts.push({ x0: 62, y0: 40, t: 0, lost: true, dx: 80 + Math.random() * 60 });
-    this.pops.push({ x, y: 120, t: 0, str: miss ? "too slow!" : (gain > 0 ? "+" : "") + gain, color: gain > 0 ? (rolled ? "#d98a00" : "#3f7fd0") : "#d9412f" });
+    this.pops.push({ x, y: 120, t: 0, str: miss ? I18N.t("too slow!") : (gain > 0 ? "+" : "") + gain, color: gain > 0 ? (rolled ? "#d98a00" : "#3f7fd0") : "#d9412f" });
     this.phase = "show"; this.t = 0;
     if (!miss) this.remark(pick);
     this.o.onPick(pick);
@@ -104,7 +104,7 @@ class Arena {
   }
 
   standings() {
-    const rows = [{ key: "you", name: "YOU", total: this.coins }];
+    const rows = [{ key: "you", name: I18N.t("YOU"), total: this.coins }];
     for (const [k, tot] of Object.entries(this.o.rivals || {})) {
       rows.push({ key: k, name: Engine.STRATEGIES[k].name, total: this.i > 0 ? tot[this.i - 1] : 0 });
     }
@@ -122,7 +122,7 @@ class Arena {
     else if (this.phase === "idle" && this.o.timer && this.started && this.t >= this.o.timer) { this.side = 0; this.resolve(true); }
     else if (this.phase === "check" && this.t >= 4) { this.phase = "idle"; this.t = 0; }
     for (const p of this.parts) p.t += dt;
-    for (const p of this.parts) if (!p.lost && !p.done && p.t >= 0.55) { p.done = true; this.shown += 1; }
+    for (const p of this.parts) if (!p.lost && !p.done && p.t >= 0.55) { p.done = true; this.shown += 1; this.bump = 1; }
     this.parts = this.parts.filter((p) => p.t < (p.lost ? 0.9 : 0.55));
     if (this.parts.every((p) => p.lost)) this.shown = this.coins;
     for (const p of this.pops) p.t += dt;
@@ -143,11 +143,11 @@ class Arena {
     }
     Sk.dice(c, 200, 215, { rattle: this.phase === "roll" && this.side < 0 ? 1 : 0, faces: this.faces });
     Sk.piggy(c, 600, 222, { facing: -1, happy: this.phase === "show" && this.side > 0 ? 1 : 0 });
-    Sk.text(c, `DICE: ${rules.win} or ${rules.lose}`.replace("-", "−"), 200, 338, { size: 22 });
-    Sk.text(c, `PIGGY: always ${rules.safe}`, 600, 338, { size: 22 });
+    Sk.text(c, I18N.t("DICE: {a} or {b}", { a: rules.win, b: String(rules.lose).replace("-", "−") }), 200, 338, { size: 22 });
+    Sk.text(c, I18N.t("PIGGY: always {a}", { a: rules.safe }), 600, 338, { size: 22 });
     if (this.o.oddsLabel) Sk.text(c, this.o.oddsLabel, 200, 366, { size: 20, color: "#e0523f" });
     if (this.streak >= 3 && this.phase !== "done") {
-      Sk.text(c, `HOT ×${this.streak}!`, 200, 88 - 4 * Math.sin(this.t * 14), { size: 26, color: "#e8731f", rot: -0.08 });
+      Sk.text(c, I18N.t("HOT ×{n}!", { n: this.streak }), 200, 88 - 4 * Math.sin(this.t * 14), { size: 26, color: "#e8731f", rot: -0.08 });
     }
     Sk.person(c, 400 + 95 * this.lean, 345, { lean: this.lean, mood: this.phase === "show" ? this.mood : 0, hat: "crown", walk: Math.abs(target(this) - this.lean) > 0.1 ? 1 : 0 });
 
@@ -157,9 +157,9 @@ class Arena {
     }
 
     // purse and pick counter
-    Sk.coin(c, 40, 38, 15);
-    Sk.text(c, String(this.shown), 64, 40, { size: 30, align: "left" });
-    Sk.text(c, `pick ${Math.min(this.i + 1, world.n)} / ${world.n}`, W - 28, 38, { size: 20, align: "right" });
+    Sk.coin(c, 40, 38, 15 + 5 * (this.bump || 0));        // the purse swells as each coin lands
+    Sk.text(c, String(this.shown), 64, 40, { size: 30 + 8 * (this.bump || 0), align: "left" });
+    Sk.text(c, I18N.t("pick {i} / {n}", { i: Math.min(this.i + 1, world.n), n: world.n }), W - 28, 38, { size: 20, align: "right" });
 
     // arrow-key reminders
     for (const [x, ch, on] of [[66, "←", hl < 0], [734, "→", hl > 0]]) {
@@ -177,8 +177,8 @@ class Arena {
         const col = r.key === "you" ? "#2b2940" : Engine.STRATEGIES[r.key].color;
         Sk.person(c, 170 + 460 * Math.max(0, r.total) / top, 96, { color: col, hat: Sk.HATS[r.key], scale: r.key === "you" ? 0.27 : 0.21, walk: this.snapT < 0.8 ? 1 : 0, seed: 63 + k });
       });
-      if (this.snap) Sk.text(c, `${this.snap[0].name} lead${this.snap[0].key === "you" ? "" : "s"}!`, 400, 118, { size: 17, color: "#7a7488" });
-      else Sk.text(c, "the race updates every 5 picks", 400, 118, { size: 17, color: "#7a7488" });
+      if (this.snap) Sk.text(c, this.snap[0].key === "you" ? I18N.t("You lead!") : I18N.t("{name} leads!", { name: this.snap[0].name }), 400, 118, { size: 17, color: "#7a7488" });
+      else Sk.text(c, I18N.t("the race updates every 5 picks"), 400, 118, { size: 17, color: "#7a7488" });
     }
 
     // countdown bar
@@ -211,13 +211,13 @@ class Arena {
       c.globalAlpha = 1;
     }
     if (!this.started && this.phase === "idle") {
-      Sk.text(c, "click a side, or press ← →", 400, 388 + 3 * Math.sin(this.t * 4), { size: 20, color: "#7a7488" });
+      Sk.text(c, I18N.t("click a side, or press ← →"), 400, 388 + 3 * Math.sin(this.t * 4), { size: 20, color: "#7a7488" });
     }
     c.restore();
     if (this.flash) { c.fillStyle = this.flash.color + this.flash.a + ")"; c.fillRect(0, 0, W, H); }
-    if (this.phase === "check") this.drawStandings("CHECKPOINT", "click to keep going");
+    if (this.phase === "check") this.drawStandings(I18N.t("CHECKPOINT"), I18N.t("click to keep going"));
     if (this.phase === "done") {
-      if (this.o.rivals) this.drawStandings("FINAL STANDINGS", "");
+      if (this.o.rivals) this.drawStandings(I18N.t("FINAL STANDINGS"), "");
       else { c.fillStyle = "rgba(253,248,232,.55)"; c.fillRect(0, 0, W, H - 55); }
     }
   }
@@ -254,7 +254,7 @@ function drawChart(canvas, { world, picks, rules, showBelief = true, showChoice 
   }
   const be = Engine.breakEven(rules);
   c.setLineDash([5, 6]); Sk.line(c, 62, y(be), W - 22, y(be), { stroke: "#2b2940", w: 1.5, amp: 0.2 }); c.setLineDash([]);
-  Sk.text(c, "break-even", W - 24, y(be) - 10, { size: 14, align: "right", color: "#2b2940" });
+  Sk.text(c, I18N.t("break-even"), W - 24, y(be) - 10, { size: 14, align: "right", color: "#2b2940" });
   const steps = [];
   world.p.forEach((p, i) => { steps.push([x(i) - 5, y(p)], [x(i) + 5, y(p)]); });
   Sk.path(c, steps, { stroke: "#e0523f", w: 3.5, amp: 0.8, seed: 90 });
@@ -274,7 +274,7 @@ function drawChart(canvas, { world, picks, rules, showBelief = true, showChoice 
     const rate = picks.map((_, i) => { const w = picks.slice(Math.max(0, i - 4), i + 1); return w.filter((q) => q.rolled).length / w.length; });
     Sk.path(c, rate.map((v, i) => [x(i), y(v)]), { stroke: "#d98a00", w: 3, amp: 0.8, seed: 92 });
   }
-  const legend = [["dice win chance", "#e0523f", true], ["how often YOU rolled", "#d98a00", showChoice], ["Bea's belief from your picks", "#1f9a8f", showBelief]];
+  const legend = [[I18N.t("dice win chance"), "#e0523f", true], [I18N.t("how often YOU rolled"), "#d98a00", showChoice], [I18N.t("Bea's belief from your picks"), "#1f9a8f", showBelief]];
   let lx = 70;
   for (const [str, col, on] of legend) {
     if (!on) continue;

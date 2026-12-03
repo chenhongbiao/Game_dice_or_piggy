@@ -18,7 +18,7 @@ const Net = (() => {
   }
 
   const today = () => new Date().toISOString().slice(0, 10);          // UTC day, e.g. 2026-12-03
-  const top = (day) => call(`scores?select=name,coins&day=eq.${day}&order=coins.desc,created_at.asc&limit=10`);
+  const top = (day, limit = 10) => call(`scores?select=name,coins&day=eq.${day}&order=coins.desc,created_at.asc&limit=${Number(limit)}`);
   const submit = (name, coins) => call("scores", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ name, coins }) });
   const bump = (k) => call("rpc/bump", { method: "POST", body: JSON.stringify({ k }) });
   const counts = () => call("counters?select=key,n");

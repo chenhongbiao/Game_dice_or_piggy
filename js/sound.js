@@ -38,7 +38,8 @@ const Sfx = (() => {
   const play = {
     tap: () => note(520, 0, 0.05, "triangle", 0.06),
     coin: () => { note(988, 0, 0.07); note(1319, 0.07, 0.16); },
-    jackpot: () => [659, 784, 988, 1319].forEach((f, i) => note(f, i * 0.07, 0.14)),
+    // level = wins in a row: each win in a streak rings a little higher
+    jackpot: (level = 1) => { const up = Math.pow(1.06, Math.min(Math.max(level, 1) - 1, 8)); [659, 784, 988, 1319].forEach((f, i) => note(f * up, i * 0.07, 0.14)); },
     bust: () => note(330, 0, 0.32, "sawtooth", 0.07, 90),
     rattle: () => { for (let i = 0; i < 5; i++) note(180 + Math.random() * 220, i * 0.05, 0.03, "square", 0.04); },
     miss: () => note(140, 0, 0.25, "square", 0.06),
@@ -46,6 +47,8 @@ const Sfx = (() => {
     boo: () => [392, 330, 262].forEach((f, i) => note(f, i * 0.16, 0.22, "triangle", 0.08)),
     trophy: () => [784, 988, 1175, 1568].forEach((f, i) => note(f, i * 0.09, 0.3, "triangle", 0.07)),
     pop: () => note(700, 0, 0.06, "sine", 0.06, 1100),
+    woof: () => { note(300, 0, 0.09, "sawtooth", 0.09, 190); note(280, 0.14, 0.11, "sawtooth", 0.09, 170); },
+    thud: () => note(120, 0, 0.12, "sine", 0.12, 60),
     meow: () => { note(620, 0, 0.16, "triangle", 0.09, 980); note(980, 0.16, 0.34, "triangle", 0.09, 520); },
     purr: () => { for (let i = 0; i < 9; i++) note(70 + (i % 2) * 12, i * 0.06, 0.05, "sawtooth", 0.05); },
     flip: () => note(240, 0, 0.12, "sine", 0.05, 620),

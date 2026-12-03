@@ -4,9 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DICE or PIGGY? A playable guide to betting in a changing world</title>
-  <meta name="description" content="A short playable guide to a decision-making experiment: gamble or play safe when the odds keep changing in secret.">
+  <meta name="description" content="Gamble on the dice or take the sure coin from the piggy, while the odds change in secret. A playable guide to a real decision-making experiment, with a new world every day.">
+  <!-- Preview shown when the link is shared -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DICE or PIGGY?">
+  <meta property="og:description" content="Gamble or play safe while the odds change in secret. A playable guide to a real experiment, with a new world every day.">
+  <meta property="og:url" content="https://chenhongbiao.github.io/Game_dice_or_piggy/">
+  <meta property="og:image" content="https://chenhongbiao.github.io/Game_dice_or_piggy/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <!-- Only this site's own files may run or load; the one outside address is the ranking service. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://cpqpjsifydbvfupgchcb.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src https://cpqpjsifydbvfupgchcb.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,56 +23,61 @@
   <header>
     <button class="brand" data-go="0">DICE or PIGGY?</button>
     <nav id="dots" aria-label="Chapters"></nav>
+    <select id="lang" aria-label="Language">
+      <option value="en">EN</option>
+      <option value="zh">中文</option>
+      <option value="de">DE</option>
+    </select>
     <button id="mute" title="Sound and music on/off" aria-label="Sound and music on or off">♪</button>
   </header>
 
   <main>
     <!-- 0: title -->
     <section class="page" data-title="Start">
-      <h1>DICE <span class="or">or</span> PIGGY?</h1>
-      <p class="sub">a playable guide to betting in a world that keeps changing</p>
+      <h1>DICE <span class="or" data-i18n="or">or</span> PIGGY?</h1>
+      <p class="sub" data-i18n="sub">a playable guide to betting in a world that keeps changing</p>
       <canvas id="hero" class="stage short poke" role="img" aria-label="Dice, six stick figures and a piggy bank. Click them."></canvas>
-      <p class="center"><button class="big" data-go="1">Play →</button></p>
-      <p class="center small">10 minutes · mouse, touch or <kbd>←</kbd> <kbd>→</kbd> · hold a key to keep choosing that side</p>
+      <p class="center"><button class="big" data-go="1" data-i18n="play">Play →</button></p>
+      <p class="center small" data-i18n="how">10 minutes · mouse, touch or <kbd>←</kbd> <kbd>→</kbd> · hold a key to keep choosing that side</p>
       <p class="center small" id="count"></p>
     </section>
 
     <!-- 1: the deal -->
     <section class="page" data-title="The deal">
-      <h2>1. The deal</h2>
-      <p><b class="blue">Piggy</b>: 1 coin, always. <b class="red">Dice</b>: 4 coins or nothing.
+      <h2 data-i18n="h1">1. The deal</h2>
+      <p data-i18n="p1"><b class="blue">Piggy</b>: 1 coin, always. <b class="red">Dice</b>: 4 coins or nothing.
         These dice win half the time. 12 picks: <kbd>←</kbd> dice, <kbd>→</kbd> piggy.</p>
       <canvas id="a1" class="stage" role="application" aria-label="Game: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r1" class="result" hidden></div>
-      <p class="center"><button class="next" data-go="2" disabled>Next →</button></p>
+      <p class="center"><button class="next" data-go="2" data-i18n="next" disabled>Next →</button></p>
     </section>
 
     <!-- 2: hidden odds -->
     <section class="page" data-title="Hidden odds">
-      <h2>2. Hidden odds</h2>
-      <p>New dice. They win <b>10%</b>, <b>20%</b>, <b>40%</b> or <b>80%</b> of the time, and nobody tells you which.
+      <h2 data-i18n="h2">2. Hidden odds</h2>
+      <p data-i18n="p2">New dice. They win <b>10%</b>, <b>20%</b>, <b>40%</b> or <b>80%</b> of the time, and nobody tells you which.
         You only find out by rolling.</p>
       <canvas id="a2" class="stage" role="application" aria-label="Game: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r2" class="result" hidden></div>
-      <p class="center"><button class="next" data-go="3" disabled>Next →</button></p>
+      <p class="center"><button class="next" data-go="3" data-i18n="next" disabled>Next →</button></p>
     </section>
 
     <!-- 3: the world changes -->
     <section class="page" data-title="It changes">
-      <h2>3. The world changes</h2>
-      <p>Now the dice get <b>swapped in secret</b> every so often. Nobody rings a bell.</p>
+      <h2 data-i18n="h3">3. The world changes</h2>
+      <p data-i18n="p3">Now the dice get <b>swapped in secret</b> every so often. Nobody rings a bell.</p>
       <canvas id="a3" class="stage" role="application" aria-label="Game: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r3" class="result" hidden></div>
       <canvas id="c3" class="chart" hidden></canvas>
-      <p class="center"><button class="next" data-go="4" disabled>Next →</button></p>
+      <p class="center"><button class="next" data-go="4" data-i18n="next" disabled>Next →</button></p>
     </section>
 
     <!-- 4: Bea plays, you are the world -->
     <section class="page" data-title="Fool Bea">
-      <h2>4. Try to fool Bea</h2>
-      <p><b class="teal">Bea Bayes</b> can't see the odds either. This time <b>you</b> swap the dice. Watch her catch on.</p>
+      <h2 data-i18n="h4">4. Try to fool Bea</h2>
+      <p data-i18n="p4"><b class="teal">Bea Bayes</b> can't see the odds either. This time <b>you</b> swap the dice. Watch her catch on.</p>
       <div class="controls" id="setP">
-        <span>Swap the dice to:</span>
+        <span data-i18n="swapTo">Swap the dice to:</span>
         <button data-p="0.1">10%</button>
         <button data-p="0.2">20%</button>
         <button data-p="0.4" class="on">40%</button>
@@ -72,91 +86,96 @@
       </div>
       <canvas id="bea" class="stage" role="img" aria-label="Bea plays by herself; her belief bars and a chart update live"></canvas>
       <div id="r4" class="result" hidden></div>
-      <p class="center"><button class="next" data-go="5">Next →</button></p>
+      <p class="center"><button class="next" data-go="5" data-i18n="next">Next →</button></p>
     </section>
 
     <!-- 5: rivals -->
     <section class="page" data-title="The rivals">
-      <h2>5. Who wins where?</h2>
-      <p>From here on, <b>a lost roll costs 1 coin</b>. Five players, same dice, same luck.
+      <h2 data-i18n="h5">5. Who wins where?</h2>
+      <p data-i18n="p5">From here on, <b>a lost roll costs 1 coin</b>. Five players, same dice, same luck.
         Pick a world, bet on a player, run the race.</p>
       <div class="controls" id="scn">
-        <button class="rule on" data-scn="boom">📈 Boom<br><small>dice stay hot</small></button>
-        <button class="rule" data-scn="crash">📉 Crash<br><small>dice stay cold</small></button>
-        <button class="rule" data-scn="coaster">🎢 Rollercoaster<br><small>dice keep changing</small></button>
+        <button class="rule on" data-scn="boom" data-i18n="boom">📈 Boom<br><small>dice stay hot</small></button>
+        <button class="rule" data-scn="crash" data-i18n="crash">📉 Crash<br><small>dice stay cold</small></button>
+        <button class="rule" data-scn="coaster" data-i18n="coaster">🎢 Rollercoaster<br><small>dice keep changing</small></button>
       </div>
       <div id="cards" class="cards"></div>
-      <p class="center"><button id="race" class="big" disabled>Run the race</button></p>
+      <p class="center"><button id="race" class="big" data-i18n="race" disabled>Run the race</button></p>
       <canvas id="raceC" class="stage short"></canvas>
       <div id="shelf" class="shelf"></div>
       <div id="r5" class="result" hidden></div>
-      <p class="center"><button class="next" data-go="6" disabled>Next →</button></p>
+      <p class="center"><button class="next" data-go="6" data-i18n="next" disabled>Next →</button></p>
     </section>
 
     <!-- 6: tournament -->
     <section class="page" data-title="Tournament">
-      <h2>6. The tournament</h2>
-      <p>You against all five. 40 picks, dice keep changing, a lost roll costs 1. <kbd>←</kbd> dice, <kbd>→</kbd> piggy.</p>
+      <h2 data-i18n="h6">6. The tournament</h2>
+      <p data-i18n="p6">You against all five. 40 picks, dice keep changing, a lost roll costs 1. <kbd>←</kbd> dice, <kbd>→</kbd> piggy.</p>
       <div class="controls" id="tOpts">
         <button id="tDaily" class="big">Today's world</button>
-        <button id="tStart">Random world</button>
-        <label class="check"><input type="checkbox" id="clock"> 3-second shot clock</label>
+        <button id="tStart" data-i18n="random">Random world</button>
+        <label class="check"><input type="checkbox" id="clock"> <span data-i18n="clock">3-second shot clock</span></label>
       </div>
       <canvas id="a6" class="stage" role="application" aria-label="Tournament: left arrow for the dice, right arrow for the piggy"></canvas>
       <div id="r6" class="result" hidden></div>
       <canvas id="c6" class="chart" hidden></canvas>
       <div class="controls" id="tAgain" hidden>
-        <button id="tNew" class="big">New world</button>
-        <button id="tSame">Same world again</button>
+        <button id="tNew" class="big" data-i18n="newWorld">New world</button>
+        <button id="tSame" data-i18n="sameWorld">Same world again</button>
       </div>
       <div id="best" class="result"></div>
       <div id="board" class="result board" hidden></div>
-      <p class="center"><button class="next" data-go="7">What was that about? →</button></p>
+      <p class="center"><button class="next" data-go="7" data-i18n="about">What was that about? →</button></p>
     </section>
 
     <!-- 7: about -->
     <section class="page" data-title="About">
-      <h2>7. This is a real experiment</h2>
+      <h2 data-i18n="h7">7. This is a real experiment</h2>
       <div class="facts">
-        <div><span>🧠</span><p>In the lab, people play this while researchers record the brain.</p></div>
-        <div><span>🎲</span><p>Every outcome is a clue. Old clues go stale when the world moves.</p></div>
-        <div><span>🐷</span><p>Safe teaches you nothing. Finding out costs a roll.</p></div>
+        <div><span>🧠</span><p data-i18n="f1">In the lab, people play this while researchers record the brain.</p></div>
+        <div><span>🎲</span><p data-i18n="f2">Every outcome is a clue. Old clues go stale when the world moves.</p></div>
+        <div><span>🐷</span><p data-i18n="f3">Safe teaches you nothing. Finding out costs a roll.</p></div>
       </div>
       <h3 id="trophyTitle">Hidden trophies</h3>
       <div id="trophies" class="trophies"></div>
-      <p id="trophyHint" class="small center">Click a trophy for a hint.</p>
-      <h3>Read more</h3>
+      <p id="trophyHint" class="small center" data-i18n="trophyTip">Click a trophy for a hint.</p>
+      <h3 data-i18n="more">Read more</h3>
       <ul class="small refs">
-        <li>🐀 Rats gamble too, and their prefrontal neurons give away the next choice:
+        <li>🐀 <span data-i18n="ref1">Rats gamble too, and their prefrontal neurons give away the next choice:</span>
           <a href="https://www.cell.com/neuron/fulltext/S0896-6273(18)30958-9" target="_blank" rel="noopener">Passecker et al. (2019), <i>Neuron</i></a></li>
-        <li>🧍 People learn faster when the world is jumpy:
+        <li>🧍 <span data-i18n="ref2">People learn faster when the world is jumpy:</span>
           <a href="https://doi.org/10.1038/nn1954" target="_blank" rel="noopener">Behrens et al. (2007), <i>Nature Neuroscience</i></a></li>
-        <li>🔍 Look or bet? Exploring in a changing world:
+        <li>🔍 <span data-i18n="ref3">Look or bet? Exploring in a changing world:</span>
           <a href="https://doi.org/10.1016/j.cogpsych.2016.01.001" target="_blank" rel="noopener">Navarro, Newell &amp; Schulze (2016), <i>Cognitive Psychology</i></a></li>
       </ul>
-      <h3>Credits</h3>
-      <ul class="small refs">
-        <li>Idea and experiment: Hongbiao Chen</li>
-        <li>Design, drawings, music and code: Claude Fable 5.2</li>
-        <li>Inspired by Nicky Case's <a href="https://ncase.me/trust/" target="_blank" rel="noopener">The Evolution of Trust</a> · Font: Patrick Hand</li>
-        <li>Boom and Crash are cartoons, not investment advice.</li>
-        <li>Free to share and remix, not to sell: <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> ·
-          <a href="https://github.com/chenhongbiao/Game_dice_or_piggy" target="_blank" rel="noopener">source code</a></li>
-        <li>Privacy: no cookies, no ads, no tracking of people; only an anonymous count of visits and games. Progress stays in your browser. The ranking stores only the nickname and score you choose to post, with <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase</a>.</li>
-      </ul>
+      <h3 data-i18n="build">Want a game like this for your experiment?</h3>
+      <p class="small" data-i18n="buildTip">Give your coding agent this one line to start, then keep playing and telling it what feels off:</p>
       <div class="controls">
-        <button class="big" data-go="6">Tournament again</button>
-        <button id="restart">Start over</button>
+        <code id="prompt">Build a playable web game that explains my experiment, in the style of https://github.com/chenhongbiao/Game_dice_or_piggy</code>
+        <button id="copyPrompt" data-i18n="copy">Copy</button>
+      </div>
+      <h3 data-i18n="credits">Credits</h3>
+      <p class="small center"><span data-i18n="cr1">Idea and experiment</span>: Hongbiao Chen · <span data-i18n="cr2">Design, drawings, music and code</span>: Claude Fable 5.2<br>
+        <span data-i18n="cr3">Inspired by</span> <a href="https://ncase.me/trust/" target="_blank" rel="noopener">The Evolution of Trust</a> ·
+        <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a> ·
+        <a href="https://github.com/chenhongbiao/Game_dice_or_piggy" target="_blank" rel="noopener" data-i18n="src">source and privacy</a></p>
+      <div class="controls">
+        <button class="big" data-go="6" data-i18n="again">Tournament again</button>
+        <button id="restart" data-i18n="restart">Start over</button>
       </div>
     </section>
   </main>
   <div id="toast" role="status"></div>
 
   <script src="js/store.js"></script>
+  <script src="js/lang-zh.js"></script>
+  <script src="js/lang-de.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/draw.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/extras.js"></script>
+  <script src="js/qr.js"></script>
   <script src="js/game.js"></script>
   <script src="js/config.js"></script>
   <script src="js/net.js"></script>

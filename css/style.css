@@ -25,7 +25,7 @@ html { scroll-behavior: smooth; }
 body {
   margin: 0;
   color: var(--ink);
-  font-family: "Patrick Hand", "Comic Sans MS", "Segoe Print", cursive;
+  font-family: "Patrick Hand", "Comic Sans MS", "Segoe Print", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", cursive;
   font-size: 22px;
   line-height: 1.45;
   /* ruled notebook paper */
@@ -190,3 +190,17 @@ summary { cursor: pointer; font-size: 20px; }
   .trophies { grid-template-columns: repeat(2, 1fr); }
   main { padding: 12px 12px 70px; }
 }
+
+#lang {
+  font: inherit; font-size: 17px; height: 38px; padding: 0 6px; cursor: pointer;
+  border: 2.5px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink);
+}
+#dots { margin-left: auto; }
+
+code#prompt {
+  font-family: Consolas, "Courier New", monospace; font-size: 15px; line-height: 1.4;
+  max-width: 620px; padding: 8px 12px; user-select: all; overflow-wrap: anywhere;
+  border: 2.5px dashed var(--ink); border-radius: 12px; background: #fff;
+}
+.cardBox canvas { display: block; width: 100%; max-width: 560px; height: auto; margin: 10px auto 0; border-radius: 10px; }
+.board p { margin: 6px 0; }

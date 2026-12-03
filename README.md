@@ -22,7 +22,7 @@ Dice are the left arrow key and the piggy is the right arrow key. Clicking or ta
 | 4 | Try to fool Bea | A Bayesian plays 200 picks while the player swaps the dice under her |
 | 5 | Who wins where? | Bet on one of five strategies and race them in three worlds |
 | 6 | The tournament | 40 picks against all five rivals; today's world has a shared ranking |
-| 7 | About | Three facts, hidden trophies, sources and credits |
+| 7 | About | Three facts, hidden trophies, sources, a starter prompt for building your own, credits |
 
 ## Shared ranking and play counter
 
@@ -65,7 +65,7 @@ To run without the online parts, set `url` to an empty string in `js/config.js`.
 | `js/draw.js` | Hand-drawn canvas art: wobbling lines, dice, piggy, stick people, speech bubbles |
 | `js/sound.js` | Synthesized sound effects and three music loops |
 | `js/game.js` | The playable scene and the results chart |
-| `js/extras.js` | Confetti and the pixel cat |
+| `js/extras.js` | Confetti and the pixel pets |
 | `js/app.js` | Page flow, each chapter, trophies |
 | `js/store.js` | Safe wrapper around browser storage |
 | `js/config.js`, `js/net.js` | Supabase address and the calls to it |
