@@ -278,7 +278,7 @@ const Pets = (() => {
         Sfx.play.woof(); Sfx.play.flip(); onPet(name, "fly");
       } else if (grab.moved) { p.state = "fall"; p.vy = 0; onPet(name, "drop"); }
       else if (p.state === "pet") p.kind.happy();
-      else { p.state = "pet"; p.t = 0; p.kind.voice(); onPet(name, "pet"); if (p.coat.rare) onPet(name, "lucky"); }
+      else { p.state = "pet"; p.t = 0; p.kind.happy(); onPet(name, "pet"); if (p.coat.rare) onPet(name, "lucky"); }
       grab = null; el.style.cursor = "grab";
     };
     el.addEventListener("pointerup", drop);
